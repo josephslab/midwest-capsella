@@ -39,7 +39,7 @@ midwest-capsella/
   2. Filters for Midwest growth chamber (`GC`) individuals and removes within-city univariate outliers ($> 3\text{ SD}$ from the city mean).
   3. Tests for homogeneity of variance across cities and parental growing conditions using Levene's test with Benjamini-Hochberg FDR adjustment.
   4. Fits generalized linear mixed models (`glmmTMB`) testing for city effects (`ParentGrowingConditions + City + F2_Rep + (1 | Genotype)`) using Gaussian or log-link Gamma families (with dispersion models where appropriate), evaluates likelihood ratio tests against null models, and checks residuals with `DHARMa`.
-  5. Generates least-squares means (`emmeans`) plots (`figures/figure2_lsmeans_with_points.png`) and applies FDR corrections across model p-values.
+  5. Applies Benjamini-Hochberg FDR corrections across the likelihood ratio test p-values from the city mixed-effects models.
 
 * **`figure2.R`**
   Standalone R script to reproduce **Figure 2** (`figures/figure2_lsmeans_with_points.png`): fits `glmmTMB` mixed-effects models and plots estimated marginal means (`emmeans`) $\pm$ SE overlaid on raw jittered data points across cities for bolting time (`DaysPlantToBolt`), rosette diameter (`Rosette_D`), flowering time (`FlowerTime`), and `Fecundity`.
