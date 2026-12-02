@@ -39,16 +39,16 @@ midwest-capsella/
   2. Filters for Midwest growth chamber (`GC`) individuals and removes within-city univariate outliers ($> 3\text{ SD}$ from the city mean).
   3. Tests for homogeneity of variance across cities and parental growing conditions using Levene's test with Benjamini-Hochberg FDR adjustment.
   4. Fits generalized linear mixed models (`glmmTMB`) testing for city effects (`ParentGrowingConditions + City + F2_Rep + (1 | Genotype)`) using Gaussian or log-link Gamma families (with dispersion models where appropriate), evaluates likelihood ratio tests against null models, and checks residuals with `DHARMa`.
-  5. Generates multi-panel variance boxplots (`figures/figure1_variance_boxplots.png`) and least-squares means (`emmeans`) plots (`figures/figure2_lsmeans_with_points.png`), and applies FDR corrections across model p-values.
-
-* **`figure3.R`**
-  Standalone R script to reproduce **Figure 3** (`figures/figure3_variance_boxplots.png`): a 4-panel boxplot with jittered raw data points showing phenotypic variance across Midwestern cities for bolting time (`DaysPlantToBolt`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), and height at harvest (`Height_Harvest`).
+  5. Generates least-squares means (`emmeans`) plots (`figures/figure2_lsmeans_with_points.png`) and applies FDR corrections across model p-values.
 
 * **`figure2.R`**
   Standalone R script to reproduce **Figure 2** (`figures/figure2_lsmeans_with_points.png`): fits `glmmTMB` mixed-effects models and plots estimated marginal means (`emmeans`) $\pm$ SE overlaid on raw jittered data points across cities for bolting time (`DaysPlantToBolt`), rosette diameter (`Rosette_D`), flowering time (`FlowerTime`), and `Fecundity`.
 
+* **`figure3.R`**
+  Standalone R script to reproduce **Figure 3** (`figures/figure3_variance_boxplots.png`): a 4-panel boxplot with jittered raw data points showing phenotypic variance across Midwestern cities for bolting time (`DaysPlantToBolt`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), and height at harvest (`Height_Harvest`).
+
 * **`Linear-mixed-effect-model.R`**
-  Original exploratory and comprehensive R script documenting the full model selection workflow, distribution diagnostics, trait transformations, Levene's tests, `lme4`/`nlme`/`glmmTMB` comparisons, and plot generation that were subsequently consolidated into `process-phenotype-data.Rmd`, `figure1.R`, and `figure2.R`.
+  Original exploratory and comprehensive R script documenting the full model selection workflow, distribution diagnostics, trait transformations, Levene's tests, `lme4`/`nlme`/`glmmTMB` comparisons, and plot generation that were subsequently consolidated into `process-phenotype-data.Rmd`, `figure2.R`, and `figure3.R`.
 
 ### Genomic Diversity ($\pi$) & PCA Clustering
 
@@ -62,6 +62,8 @@ midwest-capsella/
   3. Generates city-level $\pi$ point-and-error-bar plots (`figures/mean_pi_ci.jpeg`) and bootstrap distribution histograms (`figures/*_bootstrap_pi*.jpeg`).
   4. Runs a 10,000-iteration permutation ANOVA and pairwise permutation t-tests (`RVAideMemoire::pairwise.perm.t.test`) to test for significant differences in nucleotide diversity among cities.
 
+* **`figure5.R`**
+  Standalone R script to reproduce **Figure 5** (`figures/figure5_pi_and_pca.png`): a 2-panel figure with a shared bottom legend combining genome-wide mean 4-fold degenerate nucleotide diversity ($\pi$) with 95% bootstrap confidence intervals across cities (Panel A, from `data/Midwest_4-fold_10kb_pi.txt`) and genomic PCA (PC1 vs. PC2, Panel B, from `data/midwestCapsella-pca.*`).
 
 * **`Phenotypic-clusters-on-PCA.R`**
   R script that summarizes genotype-level means for measured phenotypes, merges them with genomic PCA cluster assignments (`PCsCAT`: Cluster 1 vs. Cluster 2), generates multi-panel point/error-bar plots comparing phenotypic traits across genotypes and PCA clusters, and conducts Kruskal-Wallis tests (`kruskal.test`) to test whether any phenotypic traits differ significantly between genomic PCA clusters. *(Note: references external CSV paths for PCA eigenvectors/cluster assignments.)*
