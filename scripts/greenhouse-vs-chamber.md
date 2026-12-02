@@ -13,7 +13,6 @@ output:
 
 ``` r
 library(dplyr)
-library(ggplot2)
 library(car)
 library(glmmTMB)
 library(DHARMa)
@@ -1026,72 +1025,3 @@ print(env_fdr_results)
 ## 6      BushyScore 120.07934  1 6.078041e-28 1.418210e-27
 ## 7       Fecundity 100.35092  1 1.276523e-23 2.233915e-23
 ```
-
-## 6. Visualization of G×E Responses
-
-Plot environment-by-city distributions for Height at Harvest (raw and square-root reversed) and Fecundity (boxplots and mean ± SE).
-
-
-``` r
-env_theme <- theme(
-  axis.line        = element_line(linewidth = 0.9, colour = "black"),
-  axis.text        = element_text(colour = "black", size = 14),
-  axis.title       = element_text(size = 18),
-  panel.background = element_rect(fill = "white", colour = "white", linewidth = 0.5),
-  panel.grid.major = element_blank(),
-  panel.grid.minor = element_blank(),
-  legend.key       = element_rect(colour = NA, fill = NA),
-  legend.position  = "top",
-  legend.title     = element_text(size = 16),
-  legend.text      = element_text(size = 14)
-)
-
-env_colour_scale <- scale_colour_manual(
-  name   = "Growing Conditions",
-  values = c("GC" = "forestgreen", "GH" = "#D55E00"),
-  labels = c("GC" = "Growth chamber", "GH" = "Greenhouse")
-)
-
-# Height at Harvest (raw)
-ggplot(GCvsGHData, aes(x = City, y = Height_Harvest, colour = GrowingConditions)) +
-  geom_boxplot(linewidth = 1) +
-  env_colour_scale +
-  env_theme +
-  labs(x = "City", y = "Height at Harvest (cm)")
-```
-
-![](greenhouse-vs-chamber_files/figure-html/gxe-plots-1.png)<!-- -->
-
-``` r
-# Height at Harvest (reversed square-root transformed)
-ggplot(GCvsGHData, aes(x = City, y = Tsqrt_HH, colour = GrowingConditions)) +
-  geom_boxplot(linewidth = 1) +
-  env_colour_scale +
-  env_theme +
-  labs(x = "City", y = "Height at Harvest (reversed sqrt)")
-```
-
-![](greenhouse-vs-chamber_files/figure-html/gxe-plots-2.png)<!-- -->
-
-``` r
-# Fecundity (boxplots)
-ggplot(GCvsGHData, aes(x = City, y = Fecundity, colour = GrowingConditions)) +
-  geom_boxplot(linewidth = 1) +
-  env_colour_scale +
-  env_theme +
-  labs(x = "City", y = "Fecundity")
-```
-
-![](greenhouse-vs-chamber_files/figure-html/gxe-plots-3.png)<!-- -->
-
-``` r
-# Fecundity (mean +/- SE)
-ggplot(GCvsGHData, aes(x = City, y = Fecundity, colour = GrowingConditions)) +
-  stat_summary(fun.data = mean_se, geom = "errorbar", width = 0.2, position = position_dodge(0.3)) +
-  stat_summary(fun = mean, geom = "point", size = 4, position = position_dodge(0.3)) +
-  env_colour_scale +
-  env_theme +
-  labs(x = "City", y = "Fecundity")
-```
-
-![](greenhouse-vs-chamber_files/figure-html/gxe-plots-4.png)<!-- -->
