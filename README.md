@@ -77,6 +77,15 @@ midwest-capsella/
 * **`figure5.R`**
   Standalone R script to reproduce **Figure 5** (`figures/figure5_pi_and_pca.png`): a 2-panel figure with a shared bottom legend combining genome-wide mean 4-fold degenerate nucleotide diversity ($\pi$) with 95% bootstrap confidence intervals across cities (Panel A, from `data/Midwest_4-fold_10kb_pi.txt`) and genomic PCA (PC1 vs. PC2, Panel B, from `data/midwestCapsella-pca.*`).
 
-* **`Phenotypic-clusters-on-PCA.R`**
-  R script that summarizes genotype-level means for measured phenotypes, merges them with genomic PCA cluster assignments (`PCsCAT`: Cluster 1 vs. Cluster 2), generates multi-panel point/error-bar plots comparing phenotypic traits across genotypes and PCA clusters, and conducts Kruskal-Wallis tests (`kruskal.test`) to test whether any phenotypic traits differ significantly between genomic PCA clusters. *(Note: references external CSV paths for PCA eigenvectors/cluster assignments.)*
+* **`phenotypes-and-pca.Rmd`**
+  Streamlined, reproducible R Markdown workflow testing phenotypic differences between the two genomic PCA clusters:
+  1. Loads `data/1stHarvRformatedSeeds_Nov27.csv`, computes composite traits (`Fecundity`, `BushyScore`, `FlowerTime`), removes within-city univariate outliers ($> 3\text{ SD}$) in growth chamber (`GC`) plants, and summarizes genotype-level means.
+  2. Loads `data/midwestCapsella-pca.eigenvec`, maps sequencing sample IDs to phenotype `Genotype` IDs, assigns **Cluster 1** (`PC1 < 0`, $n = 25$) vs. **Cluster 2** (`PC1 > 0`, $n = 7$), and merges genomic and phenotypic data.
+  3. Summarizes cluster means $\pm$ SE and medians, checks normality with Q-Q plots, and conducts Kruskal-Wallis tests (`kruskal.test`) with Benjamini-Hochberg FDR adjustment across all seven focal traits.
+
+* **`figure6.R`**
+  Standalone R script to reproduce **Figure 6** (`figures/figure6_pca_clusters.png`): a 7-panel (A–G) comparison of genomic PCA Cluster 1 vs. Cluster 2 showing cluster means $\pm$ SE overlaid on jittered genotype means for bolting time (`DaysPlantToBolt`), rosette diameter (`Rosette_D`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), height at harvest (`Height_Harvest`), `BushyScore`, and `Fecundity`.
+
+* **`Phenotypes-and-pca.R`** / **`Phenotypic-clusters-on-PCA.R`**
+  Original exploratory R scripts comparing genotype-level phenotypic means across genomic PCA clusters that were subsequently cleaned and consolidated into `phenotypes-and-pca.Rmd` and `figure6.R`. *(Note: reference external Windows CSV paths.)*
 
