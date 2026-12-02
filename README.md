@@ -41,8 +41,8 @@ midwest-capsella/
   4. Fits generalized linear mixed models (`glmmTMB`) testing for city effects (`ParentGrowingConditions + City + F2_Rep + (1 | Genotype)`) using Gaussian or log-link Gamma families (with dispersion models where appropriate), evaluates likelihood ratio tests against null models, and checks residuals with `DHARMa`.
   5. Generates multi-panel variance boxplots (`figures/figure1_variance_boxplots.png`) and least-squares means (`emmeans`) plots (`figures/figure2_lsmeans_with_points.png`), and applies FDR corrections across model p-values.
 
-* **`figure1.R`**
-  Standalone R script to reproduce **Figure 1** (`figures/figure1_variance_boxplots.png`): a 4-panel boxplot with jittered raw data points showing phenotypic variance across Midwestern cities for bolting time (`DaysPlantToBolt`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), and height at harvest (`Height_Harvest`).
+* **`figure3.R`**
+  Standalone R script to reproduce **Figure 3** (`figures/figure3_variance_boxplots.png`): a 4-panel boxplot with jittered raw data points showing phenotypic variance across Midwestern cities for bolting time (`DaysPlantToBolt`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), and height at harvest (`Height_Harvest`).
 
 * **`figure2.R`**
   Standalone R script to reproduce **Figure 2** (`figures/figure2_lsmeans_with_points.png`): fits `glmmTMB` mixed-effects models and plots estimated marginal means (`emmeans`) $\pm$ SE overlaid on raw jittered data points across cities for bolting time (`DaysPlantToBolt`), rosette diameter (`Rosette_D`), flowering time (`FlowerTime`), and `Fecundity`.
@@ -62,8 +62,6 @@ midwest-capsella/
   3. Generates city-level $\pi$ point-and-error-bar plots (`figures/mean_pi_ci.jpeg`) and bootstrap distribution histograms (`figures/*_bootstrap_pi*.jpeg`).
   4. Runs a 10,000-iteration permutation ANOVA and pairwise permutation t-tests (`RVAideMemoire::pairwise.perm.t.test`) to test for significant differences in nucleotide diversity among cities.
 
-* **`PCA-plot-Fig5.R`**
-  R script to plot genomic Principal Component Analysis (PCA) eigenvectors (PC1 vs. PC2) colored and shaped by Midwestern city (excluding a Grand Rapids outlier), corresponding to Figure 5 in the manuscript. *(Note: references an external eigenvector CSV path that should be updated to local paths before running.)*
 
 * **`Phenotypic-clusters-on-PCA.R`**
   R script that summarizes genotype-level means for measured phenotypes, merges them with genomic PCA cluster assignments (`PCsCAT`: Cluster 1 vs. Cluster 2), generates multi-panel point/error-bar plots comparing phenotypic traits across genotypes and PCA clusters, and conducts Kruskal-Wallis tests (`kruskal.test`) to test whether any phenotypic traits differ significantly between genomic PCA clusters. *(Note: references external CSV paths for PCA eigenvectors/cluster assignments.)*

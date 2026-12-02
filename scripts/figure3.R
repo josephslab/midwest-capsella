@@ -78,7 +78,7 @@ combined_Boxplots <- arrangeGrob(
 )
 
 ggsave(
-  filename = file.path(fig_dir, "figure1_variance_boxplots.png"),
+  filename = file.path(fig_dir, "figure3_variance_boxplots.png"),
   plot     = combined_Boxplots,
   width    = 20,
   height   = 16,
