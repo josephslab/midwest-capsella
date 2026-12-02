@@ -84,7 +84,7 @@ midwest-capsella/
   3. Summarizes cluster means $\pm$ SE and medians, checks normality with Q-Q plots, and conducts Kruskal-Wallis tests (`kruskal.test`) with Benjamini-Hochberg FDR adjustment across all seven focal traits.
 
 * **`figure6.R`**
-  Standalone R script to reproduce **Figure 6** (`figures/figure6_pca_clusters.png`): a 7-panel (A–G) comparison of genomic PCA Cluster 1 vs. Cluster 2 showing cluster means $\pm$ SE overlaid on jittered genotype means for bolting time (`DaysPlantToBolt`), rosette diameter (`Rosette_D`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), height at harvest (`Height_Harvest`), `BushyScore`, and `Fecundity`.
+  Standalone R script to reproduce **Figure 6** (`figures/figure6_pca_clusters.png`): a 7-panel (A–G) comparison of genomic PCA Cluster 1 vs. Cluster 2 showing genotype-level cluster means $\pm$ SE overlaid on jittered raw individual data points for bolting time (`DaysPlantToBolt`), rosette diameter (`Rosette_D`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), height at harvest (`Height_Harvest`), `BushyScore`, and `Fecundity`.
 
 * **`Phenotypes-and-pca.R`** / **`Phenotypic-clusters-on-PCA.R`**
   Original exploratory R scripts comparing genotype-level phenotypic means across genomic PCA clusters that were subsequently cleaned and consolidated into `phenotypes-and-pca.Rmd` and `figure6.R`. *(Note: reference external Windows CSV paths.)*
