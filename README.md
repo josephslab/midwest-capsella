@@ -68,5 +68,3 @@ midwest-capsella/
 * **`Phenotypic-clusters-on-PCA.R`**
   R script that summarizes genotype-level means for measured phenotypes, merges them with genomic PCA cluster assignments (`PCsCAT`: Cluster 1 vs. Cluster 2), generates multi-panel point/error-bar plots comparing phenotypic traits across genotypes and PCA clusters, and conducts Kruskal-Wallis tests (`kruskal.test`) to test whether any phenotypic traits differ significantly between genomic PCA clusters. *(Note: references external CSV paths for PCA eigenvectors/cluster assignments.)*
 
-* **`ReadMe.txt`**
-  Brief legacy reference note mapping original manuscript figure numbers (Figures 2–7) to earlier working drafts of the R scripts.
