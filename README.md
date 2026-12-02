@@ -47,8 +47,20 @@ midwest-capsella/
 * **`figure3.R`**
   Standalone R script to reproduce **Figure 3** (`figures/figure3_variance_boxplots.png`): a 4-panel boxplot with jittered raw data points showing phenotypic variance across Midwestern cities for bolting time (`DaysPlantToBolt`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), and height at harvest (`Height_Harvest`).
 
+* **`greenhouse-vs-chamber.Rmd`**
+  Streamlined, reproducible R Markdown workflow for the growth chamber (`GC`) vs. greenhouse (`GH`) plasticity and genotype-by-environment (G×E) analyses:
+  1. Loads `data/1stHarvRformatedSeeds_Nov27.csv`, calculates composite traits (`Fecundity`, `BushyScore`, `FlowerTime`, and reversed square-root `Tsqrt_HH`), filters to Midwestern genotypes grown in both `GC` and `GH`, and removes univariate outliers ($> 3\text{ SD}$ within both `City` and `GrowingConditions`).
+  2. Summarizes trait means $\pm$ SE by environment and tests homogeneity of variance across `City`, `ParentGrowingConditions`, and `GrowingConditions` via Levene's tests with Benjamini-Hochberg FDR adjustment.
+  3. Fits `glmmTMB` models testing `City * GrowingConditions` (G×E) interactions and `GrowingConditions` main effects via likelihood ratio tests (`anova`), inspects residuals with `DHARMa`, computes post-hoc `emmeans` contrasts for `Fecundity`, and applies programmatic BH FDR corrections across all traits.
+
+* **`figure4.R`**
+  Standalone R script to reproduce **Figure 4** (`figures/figure4_gxe_fecundity.png`): a grouped boxplot with jittered raw data points comparing `Fecundity` between growth chamber (`GC`) and greenhouse (`GH`) environments across Midwestern cities for shared genotypes.
+
 * **`Linear-mixed-effect-model.R`**
   Original exploratory and comprehensive R script documenting the full model selection workflow, distribution diagnostics, trait transformations, Levene's tests, `lme4`/`nlme`/`glmmTMB` comparisons, and plot generation that were subsequently consolidated into `process-phenotype-data.Rmd`, `figure2.R`, and `figure3.R`.
+
+* **`Greenhouse-vs-chamber.R`**
+  Original exploratory R script for the growth chamber vs. greenhouse (G×E) analyses, model comparisons, and interaction plots that were subsequently cleaned and consolidated into `greenhouse-vs-chamber.Rmd` and `figure4.R`.
 
 ### Genomic Diversity ($\pi$) & PCA Clustering
 
