@@ -42,10 +42,10 @@ midwest-capsella/
   5. Applies Benjamini-Hochberg FDR corrections across the likelihood ratio test p-values from the city mixed-effects models.
 
 * **`figure2.R`**
-  Standalone R script to reproduce **Figure 2** (`figures/figure2_lsmeans_with_points.png`): fits `glmmTMB` mixed-effects models and plots estimated marginal means (`emmeans`) $\pm$ SE overlaid on raw jittered data points across cities for bolting time (`DaysPlantToBolt`), rosette diameter (`Rosette_D`), flowering time (`FlowerTime`), and `Fecundity`.
+  Standalone R script to reproduce **Figure 2** (`figures/figure2_lsmeans_with_points.png`): fits `glmmTMB` mixed-effects models and plots estimated marginal means (`emmeans`) $\pm$ SE overlaid on jittered genotype means across cities for bolting time (`DaysPlantToBolt`), rosette diameter (`Rosette_D`), flowering time (`FlowerTime`), and `Fecundity`.
 
 * **`figure3.R`**
-  Standalone R script to reproduce **Figure 3** (`figures/figure3_variance_boxplots.png`): a 4-panel boxplot with jittered raw data points showing phenotypic variance across Midwestern cities for bolting time (`DaysPlantToBolt`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), and height at harvest (`Height_Harvest`).
+  Standalone R script to reproduce **Figure 3** (`figures/figure3_variance_boxplots.png`): a 4-panel boxplot with jittered genotype means showing phenotypic variance across Midwestern cities for bolting time (`DaysPlantToBolt`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), and height at harvest (`Height_Harvest`).
 
 * **`greenhouse-vs-chamber.Rmd`**
   Streamlined, reproducible R Markdown workflow for the growth chamber (`GC`) vs. greenhouse (`GH`) plasticity and genotype-by-environment (G×E) analyses:
@@ -54,7 +54,7 @@ midwest-capsella/
   3. Fits `glmmTMB` models testing `City * GrowingConditions` (G×E) interactions and `GrowingConditions` main effects via likelihood ratio tests (`anova`), inspects residuals with `DHARMa`, computes post-hoc `emmeans` contrasts for `Fecundity`, and applies programmatic BH FDR corrections across all traits.
 
 * **`figure4.R`**
-  Standalone R script to reproduce **Figure 4** (`figures/figure4_gxe_fecundity.png`): a grouped boxplot with jittered raw data points comparing `Fecundity` between growth chamber (`GC`) and greenhouse (`GH`) environments across Midwestern cities for shared genotypes.
+  Standalone R script to reproduce **Figure 4** (`figures/figure4_gxe_fecundity.png`): a grouped boxplot with jittered genotype means comparing `Fecundity` between growth chamber (`GC`) and greenhouse (`GH`) environments across Midwestern cities for shared genotypes.
 
 * **`Linear-mixed-effect-model.R`**
   Original exploratory and comprehensive R script documenting the full model selection workflow, distribution diagnostics, trait transformations, Levene's tests, `lme4`/`nlme`/`glmmTMB` comparisons, and plot generation that were subsequently consolidated into `process-phenotype-data.Rmd`, `figure2.R`, and `figure3.R`.
@@ -84,7 +84,7 @@ midwest-capsella/
   3. Summarizes cluster means $\pm$ SE and medians, checks normality with Q-Q plots, and conducts Kruskal-Wallis tests (`kruskal.test`) with Benjamini-Hochberg FDR adjustment across all seven focal traits.
 
 * **`figure6.R`**
-  Standalone R script to reproduce **Figure 6** (`figures/figure6_pca_clusters.png`): a 7-panel (A–G) comparison of genomic PCA Cluster 1 vs. Cluster 2 showing genotype-level cluster means $\pm$ SE overlaid on jittered raw individual data points for bolting time (`DaysPlantToBolt`), rosette diameter (`Rosette_D`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), height at harvest (`Height_Harvest`), `BushyScore`, and `Fecundity`.
+  Standalone R script to reproduce **Figure 6** (`figures/figure6_pca_clusters.png`): a 7-panel (A–G) comparison of genomic PCA Cluster 1 vs. Cluster 2 showing cluster means $\pm$ SE overlaid on jittered genotype means for bolting time (`DaysPlantToBolt`), rosette diameter (`Rosette_D`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), height at harvest (`Height_Harvest`), `BushyScore`, and `Fecundity`.
 
 * **`Phenotypes-and-pca.R`** / **`Phenotypic-clusters-on-PCA.R`**
   Original exploratory R scripts comparing genotype-level phenotypic means across genomic PCA clusters that were subsequently cleaned and consolidated into `phenotypes-and-pca.Rmd` and `figure6.R`. *(Note: reference external Windows CSV paths.)*

@@ -1,4 +1,4 @@
-# Generate Figure 2: Trait Data Points with Model LS Means and SE Error Bars
+# Generate Figure 2: Genotype Means with Model LS Means and SE Error Bars
 
 library(dplyr)
 library(ggplot2)
@@ -84,13 +84,23 @@ mod_Fecundity <- glmmTMB(
   REML   = FALSE
 )
 
-# 3. Plot helper: raw jittered data points + model LS means & SE ----------
+# 3. Summarize genotype means for plotting --------------------------------
+figure2_traits <- c("DaysPlantToBolt", "Rosette_D", "FlowerTime", "Fecundity")
+
+genotype_means <- Harv1GCMidWestInd %>%
+  group_by(City, Genotype) %>%
+  summarise(
+    across(all_of(figure2_traits), ~ if (all(is.na(.x))) NA_real_ else mean(.x, na.rm = TRUE)),
+    .groups = "drop"
+  )
+
+# 4. Plot helper: jittered genotype means + model LS means & SE -----------
 city_labels <- c("Detroit", "Grand Rapids", "Kalamazoo", "Madison", "Milwaukee")
 city_fills  <- c("blue", "#06d6a0", "purple", "gold", "#ff6f61")
 city_shapes <- c(21, 24, 22, 23, 25)
 
 plot_lsmeans_with_points <- function(data, y_var, model, y_label, plot_title) {
-  # Obtain marginal means on the response scale so they match the raw trait values
+  # Obtain marginal means on the response scale so they match the trait values
   emm_df <- as.data.frame(emmeans(model, ~ City, type = "response"))
   if ("response" %in% names(emm_df)) {
     emm_df$emmean <- emm_df$response
@@ -101,7 +111,7 @@ plot_lsmeans_with_points <- function(data, y_var, model, y_label, plot_title) {
       data   = data,
       aes(x = City, y = .data[[y_var]]),
       width  = 0.2,
-      size   = 2,
+      size   = 2.5,
       alpha  = 0.45,
       colour = "grey30"
     ) +
@@ -134,16 +144,16 @@ plot_lsmeans_with_points <- function(data, y_var, model, y_label, plot_title) {
 }
 
 DaysPlantToBolt_plot <- plot_lsmeans_with_points(
-  Harv1GCMidWestInd, "DaysPlantToBolt", mod_Bolt, "Bolting time (days)", "A"
+  genotype_means, "DaysPlantToBolt", mod_Bolt, "Bolting time (days)", "A"
 )
 Rosette_plot <- plot_lsmeans_with_points(
-  Harv1GCMidWestInd, "Rosette_D", mod_Rosette_D, "Rosette diameter (cm)", "B"
+  genotype_means, "Rosette_D", mod_Rosette_D, "Rosette diameter (cm)", "B"
 )
 Flowering_plot <- plot_lsmeans_with_points(
-  Harv1GCMidWestInd, "FlowerTime", mod_FlowerTime, "Flowering time (days)", "C"
+  genotype_means, "FlowerTime", mod_FlowerTime, "Flowering time (days)", "C"
 )
 Fecundity_plot <- plot_lsmeans_with_points(
-  Harv1GCMidWestInd, "Fecundity", mod_Fecundity, "Fecundity", "D"
+  genotype_means, "Fecundity", mod_Fecundity, "Fecundity", "D"
 )
 
 combined_LSPLOTS <- arrangeGrob(

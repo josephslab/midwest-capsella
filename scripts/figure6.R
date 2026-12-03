@@ -1,4 +1,4 @@
-# Generate Figure 6: Phenotypic Traits Across Genomic PCA Clusters (Cluster Mean +/- SE with Raw Data Points)
+# Generate Figure 6: Phenotypic Traits Across Genomic PCA Clusters (Cluster Mean +/- SE with Genotype Means)
 
 library(dplyr)
 library(ggplot2)
@@ -64,25 +64,20 @@ pca_eigenvec <- pca_eigenvec %>%
     )
   )
 
-pca_raw_points <- inner_join(Harv1GCMidWestInd, pca_eigenvec, by = "Genotype")
 pca_phenotypes <- inner_join(genotype_means, pca_eigenvec, by = "Genotype")
 
-# 2. Plot helper: raw individual points + genotype-level cluster mean (+/- SE)
+# 2. Plot helper: genotype means + cluster mean (+/- SE) ------------------
 cluster_colours <- c("Cluster 1" = "purple", "Cluster 2" = "darkblue")
 
-plot_cluster_trait <- function(raw_data, summary_data, y_var, y_label, plot_title) {
-  ggplot() +
+plot_cluster_trait <- function(data, y_var, y_label, plot_title) {
+  ggplot(data, aes(x = Cluster, y = .data[[y_var]], colour = Cluster)) +
     geom_jitter(
-      data   = raw_data,
-      aes(x = Cluster, y = .data[[y_var]]),
-      width  = 0.2,
-      size   = 2,
+      width  = 0.15,
+      size   = 2.5,
       alpha  = 0.45,
       colour = "grey30"
     ) +
     stat_summary(
-      data      = summary_data,
-      aes(x = Cluster, y = .data[[y_var]]),
       fun.data  = mean_se,
       geom      = "errorbar",
       width     = 0.2,
@@ -90,8 +85,6 @@ plot_cluster_trait <- function(raw_data, summary_data, y_var, y_label, plot_titl
       colour    = "black"
     ) +
     stat_summary(
-      data = summary_data,
-      aes(x = Cluster, y = .data[[y_var]], colour = Cluster),
       fun  = mean,
       geom = "point",
       size = 7
@@ -111,13 +104,13 @@ plot_cluster_trait <- function(raw_data, summary_data, y_var, y_label, plot_titl
     labs(x = "Cluster", y = y_label, title = plot_title)
 }
 
-p_bolt     <- plot_cluster_trait(pca_raw_points, pca_phenotypes, "DaysPlantToBolt", "Bolting time (days)",        "A")
-p_rosette  <- plot_cluster_trait(pca_raw_points, pca_phenotypes, "Rosette_D",       "Rosette diameter (cm)",      "B")
-p_flower   <- plot_cluster_trait(pca_raw_points, pca_phenotypes, "FlowerTime",      "Flowering time (days)",      "C")
-p_fh       <- plot_cluster_trait(pca_raw_points, pca_phenotypes, "Height_Flower",   "Height at flowering (cm)",   "D")
-p_hh       <- plot_cluster_trait(pca_raw_points, pca_phenotypes, "Height_Harvest",  "Height at harvest (cm)",     "E")
-p_bushy    <- plot_cluster_trait(pca_raw_points, pca_phenotypes, "BushyScore",      "Bushiness score",            "F")
-p_fecund   <- plot_cluster_trait(pca_raw_points, pca_phenotypes, "Fecundity",       "Fecundity",                  "G")
+p_bolt     <- plot_cluster_trait(pca_phenotypes, "DaysPlantToBolt", "Bolting time (days)",        "A")
+p_rosette  <- plot_cluster_trait(pca_phenotypes, "Rosette_D",       "Rosette diameter (cm)",      "B")
+p_flower   <- plot_cluster_trait(pca_phenotypes, "FlowerTime",      "Flowering time (days)",      "C")
+p_fh       <- plot_cluster_trait(pca_phenotypes, "Height_Flower",   "Height at flowering (cm)",   "D")
+p_hh       <- plot_cluster_trait(pca_phenotypes, "Height_Harvest",  "Height at harvest (cm)",     "E")
+p_bushy    <- plot_cluster_trait(pca_phenotypes, "BushyScore",      "Bushiness score",            "F")
+p_fecund   <- plot_cluster_trait(pca_phenotypes, "Fecundity",       "Fecundity",                  "G")
 
 combined_cluster_plots <- arrangeGrob(
   p_bolt, p_rosette, p_flower, p_fh, p_hh, p_bushy, p_fecund,

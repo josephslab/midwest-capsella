@@ -1,4 +1,4 @@
-# Generate Figure 4: GxE Interaction Boxplot for Fecundity (Growth Chamber vs. Greenhouse)
+# Generate Figure 4: GxE Interaction Boxplot for Fecundity (Growth Chamber vs. Greenhouse, Genotype Means)
 
 library(dplyr)
 library(ggplot2)
@@ -65,9 +65,17 @@ GCvsGHData <- GCvsGHData %>%
     GrowingConditions = factor(GrowingConditions, levels = c("GC", "GH"))
   )
 
+# Summarize genotype means within each City and GrowingConditions
+genotype_means <- GCvsGHData %>%
+  group_by(City, GrowingConditions, Genotype) %>%
+  summarise(
+    Fecundity = if (all(is.na(Fecundity))) NA_real_ else mean(Fecundity, na.rm = TRUE),
+    .groups   = "drop"
+  )
+
 # 2. Generate Figure 4: Fecundity across cities and environments ----------
 FecundityPlot <- ggplot(
-  data = GCvsGHData,
+  data = genotype_means,
   aes(x = City, y = Fecundity, colour = GrowingConditions)
 ) +
   geom_boxplot(
@@ -77,7 +85,7 @@ FecundityPlot <- ggplot(
   ) +
   geom_point(
     position = position_jitterdodge(jitter.width = 0.2, dodge.width = 0.75),
-    size     = 2,
+    size     = 2.5,
     alpha    = 0.6
   ) +
   scale_colour_manual(

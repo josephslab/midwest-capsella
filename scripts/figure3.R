@@ -1,4 +1,4 @@
-# Generate Figure 3: Phenotypic Variance Boxplots Across Cities
+# Generate Figure 3: Phenotypic Variance Boxplots Across Cities (Genotype Means)
 
 library(dplyr)
 library(ggplot2)
@@ -49,11 +49,21 @@ Harv1GCMidWestInd <- Harv1GCMidWestInd %>%
     City = as.factor(City)
   )
 
+# Summarize genotype means for Figure 3 traits
+figure3_traits <- c("DaysPlantToBolt", "FlowerTime", "Height_Flower", "Height_Harvest")
+
+genotype_means <- Harv1GCMidWestInd %>%
+  group_by(City, Genotype) %>%
+  summarise(
+    across(all_of(figure3_traits), ~ if (all(is.na(.x))) NA_real_ else mean(.x, na.rm = TRUE)),
+    .groups = "drop"
+  )
+
 # 2. Plot helper and panel generation -------------------------------------
 plot_variance_boxplot <- function(data, y_var, y_label, plot_title) {
   ggplot(data, aes(x = City, y = .data[[y_var]])) +
     geom_boxplot(outlier.shape = NA) +
-    geom_jitter(width = 0.2, size = 2) +
+    geom_jitter(width = 0.2, size = 2.5) +
     theme(
       panel.background = element_rect(fill = "white", colour = "white", linewidth = 0.5),
       panel.grid.major = element_blank(),
@@ -67,10 +77,10 @@ plot_variance_boxplot <- function(data, y_var, y_label, plot_title) {
     labs(x = "City", y = y_label, title = plot_title)
 }
 
-box_bolting   <- plot_variance_boxplot(Harv1GCMidWestInd, "DaysPlantToBolt", "Bolting time (days)", "A")
-box_flowering <- plot_variance_boxplot(Harv1GCMidWestInd, "FlowerTime", "Flowering time (days)", "B")
-box_fh        <- plot_variance_boxplot(Harv1GCMidWestInd, "Height_Flower", "Height at flowering (cm)", "C")
-box_hh        <- plot_variance_boxplot(Harv1GCMidWestInd, "Height_Harvest", "Height at harvest (cm)", "D")
+box_bolting   <- plot_variance_boxplot(genotype_means, "DaysPlantToBolt", "Bolting time (days)", "A")
+box_flowering <- plot_variance_boxplot(genotype_means, "FlowerTime", "Flowering time (days)", "B")
+box_fh        <- plot_variance_boxplot(genotype_means, "Height_Flower", "Height at flowering (cm)", "C")
+box_hh        <- plot_variance_boxplot(genotype_means, "Height_Harvest", "Height at harvest (cm)", "D")
 
 combined_Boxplots <- arrangeGrob(
   box_bolting, box_flowering, box_fh, box_hh,
