@@ -17,6 +17,7 @@ library(car)
 library(glmmTMB)
 library(DHARMa)
 library(emmeans)
+library(multcomp)
 ```
 
 ## 2. Data Preparation, Shared-Genotype Subsetting, and Outlier Removal
@@ -827,12 +828,13 @@ simulateResiduals(gxe_HH$full_model, plot = TRUE)
 ## Scaled residual values: 0.76 0.744 0.8 0.48 0.468 0.648 0.512 0.52 0.7 0.256 0.468 0.544 0.388 0.372 0.436 0.232 0.252 0.188 0.08 0.036 ...
 ```
 
-### 4.3 Post-Hoc G×E Contrasts for Fecundity (`emmeans`)
+### 4.3 Post-Hoc G×E Contrasts for Fecundity and Rosette Diameter (`emmeans`)
 
-Estimate marginal means of `Fecundity` in each environment within each city, compute the environmental shift (`GC - GH`) per city, and compare those environmental responses pairwise across cities with Tukey adjustment.
+For the two traits with significant `City × GrowingConditions` interactions (`Fecundity` and `Rosette_D`), estimate marginal means in each environment within each city, compute the environmental shift (`GC - GH`) per city, compare those environmental responses pairwise across cities with Tukey adjustment, and compute compact letter displays (`multcomp::cld`, matching Figure 4).
 
 
 ``` r
+# --- Fecundity ---
 # 1. Estimated marginal means per environment within each city
 FecundityGCvGH_emm <- emmeans(gxe_Fecundity$full_model, ~ GrowingConditions | City)
 summary(FecundityGCvGH_emm)
@@ -899,7 +901,7 @@ summary(Fecundity_response)
 ```
 
 ``` r
-# 3. Pairwise comparisons of environmental responses across cities
+# 3. Pairwise comparisons of environmental responses across cities (Tukey)
 Fecundity_GxE_pairs <- pairs(Fecundity_response, by = NULL, adjust = "tukey")
 summary(Fecundity_GxE_pairs)
 ```
@@ -919,6 +921,138 @@ summary(Fecundity_GxE_pairs)
 ## 
 ## Results are averaged over the levels of: ParentGrowingConditions, F2_Rep 
 ## P value adjustment: tukey method for comparing a family of 5 estimates
+```
+
+``` r
+# 4. Compact letter display for GxE responses (alpha = 0.05)
+cld(Fecundity_response, by = NULL, adjust = "tukey", Letters = letters, alpha = 0.05)
+```
+
+```
+##  contrast City         estimate  SE  df z.ratio p.value .group
+##  GC - GH  Grand Rapids     1711 628 Inf   2.724  0.0065  a    
+##  GC - GH  Kalamazoo        3487 648 Inf   5.384 <0.0001  ab   
+##  GC - GH  Milwaukee        4761 777 Inf   6.129 <0.0001   bc  
+##  GC - GH  Detroit          5649 812 Inf   6.959 <0.0001   bc  
+##  GC - GH  Madison          7448 755 Inf   9.862 <0.0001    c  
+## 
+## Results are averaged over the levels of: ParentGrowingConditions, F2_Rep 
+## P value adjustment: tukey method for comparing a family of 5 estimates 
+## significance level used: alpha = 0.05 
+## NOTE: If two or more means share the same grouping symbol,
+##       then we cannot show them to be different.
+##       But we also did not show them to be the same.
+```
+
+``` r
+# --- Rosette Diameter ---
+# 1. Estimated marginal means per environment within each city
+RosetteGCvGH_emm <- emmeans(gxe_Rosette_D$full_model, ~ GrowingConditions | City)
+summary(RosetteGCvGH_emm)
+```
+
+```
+## City = Detroit:
+##  GrowingConditions emmean   SE  df asymp.LCL asymp.UCL
+##  GC                 24.38 1.60 Inf     21.25     27.51
+##  GH                  7.85 1.55 Inf      4.80     10.89
+## 
+## City = Grand Rapids:
+##  GrowingConditions emmean   SE  df asymp.LCL asymp.UCL
+##  GC                 30.18 1.03 Inf     28.17     32.19
+##  GH                  9.71 1.17 Inf      7.42     12.00
+## 
+## City = Kalamazoo:
+##  GrowingConditions emmean   SE  df asymp.LCL asymp.UCL
+##  GC                 27.81 1.11 Inf     25.63     29.99
+##  GH                  7.42 1.24 Inf      4.99      9.85
+## 
+## City = Madison:
+##  GrowingConditions emmean   SE  df asymp.LCL asymp.UCL
+##  GC                 24.99 1.61 Inf     21.84     28.15
+##  GH                  6.37 1.63 Inf      3.17      9.56
+## 
+## City = Milwaukee:
+##  GrowingConditions emmean   SE  df asymp.LCL asymp.UCL
+##  GC                 26.64 1.21 Inf     24.27     29.01
+##  GH                  5.05 1.49 Inf      2.12      7.98
+## 
+## Results are averaged over the levels of: ParentGrowingConditions, F2_Rep 
+## Confidence level used: 0.95
+```
+
+``` r
+# 2. Environmental difference (GC vs. GH) within each city
+Rosette_response <- contrast(RosetteGCvGH_emm, method = "pairwise", adjust = "none")
+summary(Rosette_response)
+```
+
+```
+## City = Detroit:
+##  contrast estimate    SE  df z.ratio p.value
+##  GC - GH      16.5 0.908 Inf  18.214 <0.0001
+## 
+## City = Grand Rapids:
+##  contrast estimate    SE  df z.ratio p.value
+##  GC - GH      20.5 0.843 Inf  24.296 <0.0001
+## 
+## City = Kalamazoo:
+##  contrast estimate    SE  df z.ratio p.value
+##  GC - GH      20.4 0.848 Inf  24.045 <0.0001
+## 
+## City = Madison:
+##  contrast estimate    SE  df z.ratio p.value
+##  GC - GH      18.6 0.952 Inf  19.558 <0.0001
+## 
+## City = Milwaukee:
+##  contrast estimate    SE  df z.ratio p.value
+##  GC - GH      21.6 1.150 Inf  18.814 <0.0001
+## 
+## Results are averaged over the levels of: ParentGrowingConditions, F2_Rep
+```
+
+``` r
+# 3. Pairwise comparisons of environmental responses across cities (Tukey)
+Rosette_GxE_pairs <- pairs(Rosette_response, by = NULL, adjust = "tukey")
+summary(Rosette_GxE_pairs)
+```
+
+```
+##  contrast                                     estimate   SE  df z.ratio p.value
+##  (GC - GH Detroit) - (GC - GH Grand Rapids)     -3.935 1.23 Inf  -3.190  0.0124
+##  (GC - GH Detroit) - (GC - GH Kalamazoo)        -3.859 1.24 Inf  -3.111  0.0160
+##  (GC - GH Detroit) - (GC - GH Madison)          -2.091 1.32 Inf  -1.590  0.5036
+##  (GC - GH Detroit) - (GC - GH Milwaukee)        -5.052 1.47 Inf  -3.447  0.0051
+##  (GC - GH Grand Rapids) - (GC - GH Kalamazoo)    0.076 1.19 Inf   0.064  1.0000
+##  (GC - GH Grand Rapids) - (GC - GH Madison)      1.843 1.27 Inf   1.450  0.5951
+##  (GC - GH Grand Rapids) - (GC - GH Milwaukee)   -1.118 1.43 Inf  -0.779  0.9367
+##  (GC - GH Kalamazoo) - (GC - GH Madison)         1.767 1.27 Inf   1.388  0.6357
+##  (GC - GH Kalamazoo) - (GC - GH Milwaukee)      -1.194 1.42 Inf  -0.838  0.9187
+##  (GC - GH Madison) - (GC - GH Milwaukee)        -2.961 1.49 Inf  -1.988  0.2718
+## 
+## Results are averaged over the levels of: ParentGrowingConditions, F2_Rep 
+## P value adjustment: tukey method for comparing a family of 5 estimates
+```
+
+``` r
+# 4. Compact letter display for GxE responses (alpha = 0.05)
+cld(Rosette_response, by = NULL, adjust = "tukey", Letters = letters, alpha = 0.05)
+```
+
+```
+##  contrast City         estimate    SE  df z.ratio p.value .group
+##  GC - GH  Detroit          16.5 0.908 Inf  18.214 <0.0001  a    
+##  GC - GH  Madison          18.6 0.952 Inf  19.558 <0.0001  ab   
+##  GC - GH  Kalamazoo        20.4 0.848 Inf  24.045 <0.0001   b   
+##  GC - GH  Grand Rapids     20.5 0.843 Inf  24.296 <0.0001   b   
+##  GC - GH  Milwaukee        21.6 1.150 Inf  18.814 <0.0001   b   
+## 
+## Results are averaged over the levels of: ParentGrowingConditions, F2_Rep 
+## P value adjustment: tukey method for comparing a family of 5 estimates 
+## significance level used: alpha = 0.05 
+## NOTE: If two or more means share the same grouping symbol,
+##       then we cannot show them to be different.
+##       But we also did not show them to be the same.
 ```
 
 ### 4.4 Multiple Testing (FDR) Correction for G×E LRTs (Table 3)

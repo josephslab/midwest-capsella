@@ -18,6 +18,7 @@ library(car)
 library(glmmTMB)
 library(DHARMa)
 library(emmeans)
+library(multcomp)
 ```
 
 ## 2. Data Preparation, Shared-Genotype Subsetting, and Outlier Removal
@@ -237,11 +238,12 @@ gxe_HH$lrt
 simulateResiduals(gxe_HH$full_model, plot = TRUE)
 ```
 
-### 4.3 Post-Hoc G×E Contrasts for Fecundity (`emmeans`)
+### 4.3 Post-Hoc G×E Contrasts for Fecundity and Rosette Diameter (`emmeans`)
 
-Estimate marginal means of `Fecundity` in each environment within each city, compute the environmental shift (`GC - GH`) per city, and compare those environmental responses pairwise across cities with Tukey adjustment.
+For the two traits with significant `City × GrowingConditions` interactions (`Fecundity` and `Rosette_D`), estimate marginal means in each environment within each city, compute the environmental shift (`GC - GH`) per city, compare those environmental responses pairwise across cities with Tukey adjustment, and compute compact letter displays (`multcomp::cld`, matching Figure 4).
 
-```{r fecundity-gxe-emmeans}
+```{r gxe-emmeans-posthoc}
+# --- Fecundity ---
 # 1. Estimated marginal means per environment within each city
 FecundityGCvGH_emm <- emmeans(gxe_Fecundity$full_model, ~ GrowingConditions | City)
 summary(FecundityGCvGH_emm)
@@ -250,9 +252,28 @@ summary(FecundityGCvGH_emm)
 Fecundity_response <- contrast(FecundityGCvGH_emm, method = "pairwise", adjust = "none")
 summary(Fecundity_response)
 
-# 3. Pairwise comparisons of environmental responses across cities
+# 3. Pairwise comparisons of environmental responses across cities (Tukey)
 Fecundity_GxE_pairs <- pairs(Fecundity_response, by = NULL, adjust = "tukey")
 summary(Fecundity_GxE_pairs)
+
+# 4. Compact letter display for GxE responses (alpha = 0.05)
+cld(Fecundity_response, by = NULL, adjust = "tukey", Letters = letters, alpha = 0.05)
+
+# --- Rosette Diameter ---
+# 1. Estimated marginal means per environment within each city
+RosetteGCvGH_emm <- emmeans(gxe_Rosette_D$full_model, ~ GrowingConditions | City)
+summary(RosetteGCvGH_emm)
+
+# 2. Environmental difference (GC vs. GH) within each city
+Rosette_response <- contrast(RosetteGCvGH_emm, method = "pairwise", adjust = "none")
+summary(Rosette_response)
+
+# 3. Pairwise comparisons of environmental responses across cities (Tukey)
+Rosette_GxE_pairs <- pairs(Rosette_response, by = NULL, adjust = "tukey")
+summary(Rosette_GxE_pairs)
+
+# 4. Compact letter display for GxE responses (alpha = 0.05)
+cld(Rosette_response, by = NULL, adjust = "tukey", Letters = letters, alpha = 0.05)
 ```
 
 ### 4.4 Multiple Testing (FDR) Correction for G×E LRTs (Table 3)

@@ -75,9 +75,9 @@ Harv1GCMidWestInd <- Harv1GCMidWestInd %>%
   )
 ```
 
-## 3. Homogeneity of Variance (Levene's Tests) & Boxplots (Figure 2)
+## 3. Homogeneity of Variance (Levene's Tests — Table 2)
 
-Test for differences in phenotypic variance across cities and parent growing conditions using Levene's test, followed by Benjamini-Hochberg FDR correction.
+Test for differences in phenotypic variance across cities and parent growing conditions using Levene's test, apply Benjamini-Hochberg FDR correction, display **Table 2**, and write it to `tables/table2_levenes_test.csv`.
 
 
 ``` r
@@ -86,35 +86,69 @@ levene_traits <- c(
   "TlogFH", "Tsqrt_HH", "BushyScore", "Fecundity"
 )
 
-levene_city_p <- sapply(levene_traits, function(tr) {
-  leveneTest(reformulate("City", response = tr), data = Harv1GCMidWestInd)$`Pr(>F)`[1]
+levene_city <- lapply(levene_traits, function(tr) {
+  leveneTest(reformulate("City", response = tr), data = Harv1GCMidWestInd)
 })
 
-levene_pgc_p <- sapply(levene_traits, function(tr) {
-  leveneTest(reformulate("ParentGrowingConditions", response = tr), data = Harv1GCMidWestInd)$`Pr(>F)`[1]
+levene_pgc <- lapply(levene_traits, function(tr) {
+  leveneTest(reformulate("ParentGrowingConditions", response = tr), data = Harv1GCMidWestInd)
 })
 
 levene_results <- data.frame(
-  Trait        = levene_traits,
-  City_P       = levene_city_p,
-  City_P_BH    = p.adjust(levene_city_p, method = "BH"),
-  PGC_P        = levene_pgc_p,
-  PGC_P_BH     = p.adjust(levene_pgc_p, method = "BH"),
-  row.names    = NULL
+  Trait     = levene_traits,
+  City_F    = sapply(levene_city, function(x) x$`F value`[1]),
+  City_Df1  = sapply(levene_city, function(x) x$Df[1]),
+  City_Df2  = sapply(levene_city, function(x) x$Df[2]),
+  City_P    = sapply(levene_city, function(x) x$`Pr(>F)`[1]),
+  PGC_F     = sapply(levene_pgc,  function(x) x$`F value`[1]),
+  PGC_Df1   = sapply(levene_pgc,  function(x) x$Df[1]),
+  PGC_Df2   = sapply(levene_pgc,  function(x) x$Df[2]),
+  PGC_P     = sapply(levene_pgc,  function(x) x$`Pr(>F)`[1]),
+  row.names = NULL
 )
-print(levene_results)
+levene_results$City_P_BH <- p.adjust(levene_results$City_P, method = "BH")
+levene_results$PGC_P_BH  <- p.adjust(levene_results$PGC_P,  method = "BH")
+levene_results <- levene_results[, c(
+  "Trait",
+  "City_F", "City_Df1", "City_Df2", "City_P", "City_P_BH",
+  "PGC_F",  "PGC_Df1",  "PGC_Df2",  "PGC_P",  "PGC_P_BH"
+)]
+
+# Display Table 2
+levene_display <- levene_results %>%
+  mutate(
+    City_F    = round(City_F, 3),
+    City_P    = formatC(City_P, digits = 3, format = "g"),
+    City_P_BH = formatC(City_P_BH, digits = 3, format = "g"),
+    PGC_F     = round(PGC_F, 3),
+    PGC_P     = formatC(PGC_P, digits = 3, format = "g"),
+    PGC_P_BH  = formatC(PGC_P_BH, digits = 3, format = "g")
+  )
+knitr::kable(
+  levene_display,
+  caption = "Table 2: Levene's test results for homogeneity of variance across City and Parent Growing Conditions (PGC), with Benjamini-Hochberg FDR-adjusted p-values."
+)
 ```
 
-```
-##             Trait       City_P   City_P_BH        PGC_P     PGC_P_BH
-## 1 DaysPlantToBolt 0.0001386247 0.000677484 2.190933e-05 0.0001752746
-## 2       Rosette_D 0.4270130792 0.427013079 5.170083e-01 0.6893443939
-## 3      FlowerTime 0.0001985917 0.000677484 6.538508e-05 0.0002615403
-## 4         Tlog_FT 0.0002540565 0.000677484 6.465359e-03 0.0172409561
-## 5          TlogFH 0.0006083683 0.001216737 7.407400e-01 0.8465599749
-## 6        Tsqrt_HH 0.0041460161 0.006633626 4.344497e-02 0.0868899359
-## 7      BushyScore 0.1908730762 0.218140659 4.810380e-01 0.6893443939
-## 8       Fecundity 0.1347175325 0.179623377 8.676542e-01 0.8676541525
+
+
+Table: Table 2: Levene's test results for homogeneity of variance across City and Parent Growing Conditions (PGC), with Benjamini-Hochberg FDR-adjusted p-values.
+
+|Trait           | City_F| City_Df1| City_Df2|City_P   |City_P_BH |  PGC_F| PGC_Df1| PGC_Df2|PGC_P    |PGC_P_BH |
+|:---------------|------:|--------:|--------:|:--------|:---------|------:|-------:|-------:|:--------|:--------|
+|DaysPlantToBolt |  6.048|        4|      177|0.000139 |0.000677  | 11.398|       2|     179|2.19e-05 |0.000175 |
+|Rosette_D       |  0.967|        4|      181|0.427    |0.427     |  0.662|       2|     183|0.517    |0.689    |
+|FlowerTime      |  5.829|        4|      176|0.000199 |0.000677  | 10.176|       2|     178|6.54e-05 |0.000262 |
+|Tlog_FT         |  5.678|        4|      176|0.000254 |0.000677  |  5.187|       2|     178|0.00647  |0.0172   |
+|TlogFH          |  5.137|        4|      180|0.000608 |0.00122   |  0.301|       2|     182|0.741    |0.847    |
+|Tsqrt_HH        |  3.979|        4|      165|0.00415  |0.00663   |  3.196|       2|     167|0.0434   |0.0869   |
+|BushyScore      |  1.549|        4|      152|0.191    |0.218     |  0.735|       2|     154|0.481    |0.689    |
+|Fecundity       |  1.790|        4|      131|0.135    |0.18      |  0.142|       2|     133|0.868    |0.868    |
+
+``` r
+# Write Table 2 to CSV
+dir.create("../tables", showWarnings = FALSE, recursive = TRUE)
+write.csv(levene_results, "../tables/table2_levenes_test.csv", row.names = FALSE)
 ```
 
 ## 4. Generalized Linear Mixed Models (`glmmTMB`)

@@ -1,8 +1,11 @@
 # Generate Figure 4: Two-Panel GxE Interaction Boxplots for Fecundity and Rosette Diameter
-# (Growth Chamber vs. Greenhouse, Genotype Means)
+# (Growth Chamber vs. Greenhouse, Genotype Means, with Tukey-adjusted GxE Post-Hoc Letters)
 
 library(dplyr)
 library(ggplot2)
+library(glmmTMB)
+library(emmeans)
+library(multcomp)
 library(grid)
 library(gridExtra)
 
@@ -64,9 +67,42 @@ for (tr in measured_traits) {
 
 GCvsGHData <- GCvsGHData %>%
   mutate(
-    City              = as.factor(City),
+    across(
+      c(Individual, Population, City_L, City, ParentBlock,
+        ParentGrowingConditions, Genotype, F2_Rep),
+      as.factor
+    ),
     GrowingConditions = factor(GrowingConditions, levels = c("GC", "GH"))
   )
+
+# 2. Fit GxE models and compute Tukey-adjusted post-hoc groupings ---------
+# Groupings compare the GC - GH environmental response across cities (alpha = 0.05)
+get_gxe_cld <- function(response, data) {
+  form <- as.formula(paste(
+    response,
+    "~ ParentGrowingConditions + City + F2_Rep + GrowingConditions + City:GrowingConditions + (1 | Genotype)"
+  ))
+  mod <- glmmTMB(
+    form,
+    dispformula = ~ GrowingConditions,
+    family      = gaussian(),
+    data        = data,
+    REML        = FALSE
+  )
+  emm      <- emmeans(mod, ~ GrowingConditions | City)
+  response_diff <- contrast(emm, method = "pairwise", adjust = "none")
+  cld_df   <- as.data.frame(
+    cld(response_diff, by = NULL, adjust = "tukey", Letters = letters, alpha = 0.05)
+  )
+  cld_df %>%
+    transmute(
+      City  = factor(City, levels = levels(data$City)),
+      label = trimws(.group)
+    )
+}
+
+cld_fecundity <- get_gxe_cld("Fecundity", GCvsGHData)
+cld_rosette   <- get_gxe_cld("Rosette_D", GCvsGHData)
 
 # Summarize genotype means within each City and GrowingConditions
 figure4_traits <- c("Fecundity", "Rosette_D")
@@ -78,8 +114,22 @@ genotype_means <- GCvsGHData %>%
     .groups = "drop"
   )
 
-# 2. Plot helper: grouped boxplot with jittered genotype means ------------
-plot_gxe_panel <- function(data, y_var, y_label, panel_title, show_legend = FALSE) {
+# 3. Plot helper: grouped boxplot with jittered genotype means & CLDs -----
+plot_gxe_panel <- function(data, y_var, cld_df, y_label, panel_title, show_legend = FALSE) {
+  y_range <- diff(range(data[[y_var]], na.rm = TRUE))
+
+  # Place a bracket over each city's GC/GH pair just above its highest genotype mean
+  ann_df <- data %>%
+    group_by(City) %>%
+    summarise(y_max = max(.data[[y_var]], na.rm = TRUE), .groups = "drop") %>%
+    left_join(cld_df, by = "City") %>%
+    mutate(
+      x_num   = as.numeric(City),
+      y_bar   = y_max + 0.045 * y_range,
+      y_tick  = y_bar - 0.015 * y_range,
+      y_label = y_bar + 0.035 * y_range
+    )
+
   ggplot(
     data = data,
     aes(x = City, y = .data[[y_var]], colour = GrowingConditions)
@@ -94,11 +144,41 @@ plot_gxe_panel <- function(data, y_var, y_label, panel_title, show_legend = FALS
       size     = 2.5,
       alpha    = 0.6
     ) +
+    geom_segment(
+      data        = ann_df,
+      aes(x = x_num - 0.22, xend = x_num + 0.22, y = y_bar, yend = y_bar),
+      inherit.aes = FALSE,
+      colour      = "grey30",
+      linewidth   = 0.6
+    ) +
+    geom_segment(
+      data        = ann_df,
+      aes(x = x_num - 0.22, xend = x_num - 0.22, y = y_tick, yend = y_bar),
+      inherit.aes = FALSE,
+      colour      = "grey30",
+      linewidth   = 0.6
+    ) +
+    geom_segment(
+      data        = ann_df,
+      aes(x = x_num + 0.22, xend = x_num + 0.22, y = y_tick, yend = y_bar),
+      inherit.aes = FALSE,
+      colour      = "grey30",
+      linewidth   = 0.6
+    ) +
+    geom_text(
+      data        = ann_df,
+      aes(x = City, y = y_label, label = label),
+      inherit.aes = FALSE,
+      colour      = "black",
+      size        = 6.5,
+      fontface    = "bold"
+    ) +
     scale_colour_manual(
       name   = "Growing Conditions",
       values = c("GC" = "forestgreen", "GH" = "#D55E00"),
       labels = c("GC" = "Growth chamber", "GH" = "Greenhouse")
     ) +
+    scale_y_continuous(expand = expansion(mult = c(0.05, 0.14))) +
     theme(
       axis.line         = element_line(linewidth = 0.9, colour = "black"),
       axis.text.x       = element_text(colour = "black", size = 18, angle = 25, hjust = 1),
@@ -125,13 +205,13 @@ plot_gxe_panel <- function(data, y_var, y_label, panel_title, show_legend = FALS
 
 set.seed(123)
 p_fecundity_with_legend <- plot_gxe_panel(
-  genotype_means, "Fecundity", "Fecundity", "A", show_legend = TRUE
+  genotype_means, "Fecundity", cld_fecundity, "Fecundity", "A", show_legend = TRUE
 )
 p_rosette <- plot_gxe_panel(
-  genotype_means, "Rosette_D", "Rosette diameter (cm)", "B", show_legend = FALSE
+  genotype_means, "Rosette_D", cld_rosette, "Rosette diameter (cm)", "B", show_legend = FALSE
 )
 
-# 3. Extract shared top legend and align both panels ----------------------
+# 4. Extract shared top legend and align both panels ----------------------
 extract_legend <- function(a_gplot) {
   tmp <- ggplot_gtable(ggplot_build(a_gplot))
   leg <- which(sapply(tmp$grobs, function(x) x$name) == "guide-box")
