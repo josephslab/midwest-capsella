@@ -12,7 +12,7 @@
 
 
 
-CityPCA<-read.csv("C:/Wondering Researcher/Academics/Michigan State University/Chrissy/UrbanPlantProject/Genotypic data/MidwestEigenvec_Feb.csv")
+#CityPCA<-read.csv("C:/Wondering Researcher/Academics/Michigan State University/Chrissy/UrbanPlantProject/Genotypic data/MidwestEigenvec_Feb.csv")
 
 
 PCACityExcludingGROutlier <- CityPCA[-c(14), ]
