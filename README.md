@@ -39,16 +39,28 @@ midwest-capsella/
   2. Filters for Midwest growth chamber (`GC`) individuals and removes within-city univariate outliers ($> 3\text{ SD}$ from the city mean).
   3. Tests for homogeneity of variance across cities and parental growing conditions using Levene's test with Benjamini-Hochberg FDR adjustment.
   4. Fits generalized linear mixed models (`glmmTMB`) testing for city effects (`ParentGrowingConditions + City + F2_Rep + (1 | Genotype)`) using Gaussian or log-link Gamma families (with dispersion models where appropriate), evaluates likelihood ratio tests against null models, and checks residuals with `DHARMa`.
-  5. Generates multi-panel variance boxplots (`figures/figure1_variance_boxplots.png`) and least-squares means (`emmeans`) plots (`figures/figure2_lsmeans_with_points.png`), and applies FDR corrections across model p-values.
-
-* **`figure1.R`**
-  Standalone R script to reproduce **Figure 1** (`figures/figure1_variance_boxplots.png`): a 4-panel boxplot with jittered raw data points showing phenotypic variance across Midwestern cities for bolting time (`DaysPlantToBolt`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), and height at harvest (`Height_Harvest`).
+  5. Applies Benjamini-Hochberg FDR corrections across the likelihood ratio test p-values from the city mixed-effects models.
 
 * **`figure2.R`**
-  Standalone R script to reproduce **Figure 2** (`figures/figure2_lsmeans_with_points.png`): fits `glmmTMB` mixed-effects models and plots estimated marginal means (`emmeans`) $\pm$ SE overlaid on raw jittered data points across cities for bolting time (`DaysPlantToBolt`), rosette diameter (`Rosette_D`), flowering time (`FlowerTime`), and `Fecundity`.
+  Standalone R script to reproduce **Figure 2** (`figures/figure2_lsmeans_with_points.png`): fits `glmmTMB` mixed-effects models and plots estimated marginal means (`emmeans`) $\pm$ SE overlaid on jittered genotype means across cities for bolting time (`DaysPlantToBolt`), rosette diameter (`Rosette_D`), flowering time (`FlowerTime`), and `Fecundity`.
+
+* **`figure3.R`**
+  Standalone R script to reproduce **Figure 3** (`figures/figure3_variance_boxplots.png`): a 4-panel boxplot with jittered genotype means showing phenotypic variance across Midwestern cities for bolting time (`DaysPlantToBolt`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), and height at harvest (`Height_Harvest`).
+
+* **`greenhouse-vs-chamber.Rmd`**
+  Streamlined, reproducible R Markdown workflow for the growth chamber (`GC`) vs. greenhouse (`GH`) plasticity and genotype-by-environment (G×E) analyses:
+  1. Loads `data/1stHarvRformatedSeeds_Nov27.csv`, calculates composite traits (`Fecundity`, `BushyScore`, `FlowerTime`, and reversed square-root `Tsqrt_HH`), filters to Midwestern genotypes grown in both `GC` and `GH`, and removes univariate outliers ($> 3\text{ SD}$ within both `City` and `GrowingConditions`).
+  2. Summarizes trait means $\pm$ SE by environment and tests homogeneity of variance across `City`, `ParentGrowingConditions`, and `GrowingConditions` via Levene's tests with Benjamini-Hochberg FDR adjustment.
+  3. Fits `glmmTMB` models testing `City * GrowingConditions` (G×E) interactions and `GrowingConditions` main effects via likelihood ratio tests (`anova`), inspects residuals with `DHARMa`, computes post-hoc `emmeans` contrasts for `Fecundity`, and applies programmatic BH FDR corrections across all traits.
+
+* **`figure4.R`**
+  Standalone R script to reproduce **Figure 4** (`figures/figure4_gxe_fecundity.png`): a grouped boxplot with jittered genotype means comparing `Fecundity` between growth chamber (`GC`) and greenhouse (`GH`) environments across Midwestern cities for shared genotypes.
 
 * **`Linear-mixed-effect-model.R`**
-  Original exploratory and comprehensive R script documenting the full model selection workflow, distribution diagnostics, trait transformations, Levene's tests, `lme4`/`nlme`/`glmmTMB` comparisons, and plot generation that were subsequently consolidated into `process-phenotype-data.Rmd`, `figure1.R`, and `figure2.R`.
+  Original exploratory and comprehensive R script documenting the full model selection workflow, distribution diagnostics, trait transformations, Levene's tests, `lme4`/`nlme`/`glmmTMB` comparisons, and plot generation that were subsequently consolidated into `process-phenotype-data.Rmd`, `figure2.R`, and `figure3.R`.
+
+* **`Greenhouse-vs-chamber.R`**
+  Original exploratory R script for the growth chamber vs. greenhouse (G×E) analyses, model comparisons, and interaction plots that were subsequently cleaned and consolidated into `greenhouse-vs-chamber.Rmd` and `figure4.R`.
 
 ### Genomic Diversity ($\pi$) & PCA Clustering
 
@@ -62,11 +74,18 @@ midwest-capsella/
   3. Generates city-level $\pi$ point-and-error-bar plots (`figures/mean_pi_ci.jpeg`) and bootstrap distribution histograms (`figures/*_bootstrap_pi*.jpeg`).
   4. Runs a 10,000-iteration permutation ANOVA and pairwise permutation t-tests (`RVAideMemoire::pairwise.perm.t.test`) to test for significant differences in nucleotide diversity among cities.
 
-* **`PCA-plot-Fig5.R`**
-  R script to plot genomic Principal Component Analysis (PCA) eigenvectors (PC1 vs. PC2) colored and shaped by Midwestern city (excluding a Grand Rapids outlier), corresponding to Figure 5 in the manuscript. *(Note: references an external eigenvector CSV path that should be updated to local paths before running.)*
+* **`figure5.R`**
+  Standalone R script to reproduce **Figure 5** (`figures/figure5_pi_and_pca.png`): a 2-panel figure with a shared bottom legend combining genome-wide mean 4-fold degenerate nucleotide diversity ($\pi$) with 95% bootstrap confidence intervals across cities (Panel A, from `data/Midwest_4-fold_10kb_pi.txt`) and genomic PCA (PC1 vs. PC2, Panel B, from `data/midwestCapsella-pca.*`).
 
-* **`Phenotypic-clusters-on-PCA.R`**
-  R script that summarizes genotype-level means for measured phenotypes, merges them with genomic PCA cluster assignments (`PCsCAT`: Cluster 1 vs. Cluster 2), generates multi-panel point/error-bar plots comparing phenotypic traits across genotypes and PCA clusters, and conducts Kruskal-Wallis tests (`kruskal.test`) to test whether any phenotypic traits differ significantly between genomic PCA clusters. *(Note: references external CSV paths for PCA eigenvectors/cluster assignments.)*
+* **`phenotypes-and-pca.Rmd`**
+  Streamlined, reproducible R Markdown workflow testing phenotypic differences between the two genomic PCA clusters:
+  1. Loads `data/1stHarvRformatedSeeds_Nov27.csv`, computes composite traits (`Fecundity`, `BushyScore`, `FlowerTime`), removes within-city univariate outliers ($> 3\text{ SD}$) in growth chamber (`GC`) plants, and summarizes genotype-level means.
+  2. Loads `data/midwestCapsella-pca.eigenvec`, maps sequencing sample IDs to phenotype `Genotype` IDs, assigns **Cluster 1** (`PC1 < 0`, $n = 25$) vs. **Cluster 2** (`PC1 > 0`, $n = 7$), and merges genomic and phenotypic data.
+  3. Summarizes cluster means $\pm$ SE and medians, checks normality with Q-Q plots, and conducts Kruskal-Wallis tests (`kruskal.test`) with Benjamini-Hochberg FDR adjustment across all seven focal traits.
 
-* **`ReadMe.txt`**
-  Brief legacy reference note mapping original manuscript figure numbers (Figures 2–7) to earlier working drafts of the R scripts.
+* **`figure6.R`**
+  Standalone R script to reproduce **Figure 6** (`figures/figure6_pca_clusters.png`): a 7-panel (A–G) comparison of genomic PCA Cluster 1 vs. Cluster 2 showing cluster means $\pm$ SE overlaid on jittered genotype means for bolting time (`DaysPlantToBolt`), rosette diameter (`Rosette_D`), flowering time (`FlowerTime`), height at flowering (`Height_Flower`), height at harvest (`Height_Harvest`), `BushyScore`, and `Fecundity`.
+
+* **`Phenotypes-and-pca.R`** / **`Phenotypic-clusters-on-PCA.R`**
+  Original exploratory R scripts comparing genotype-level phenotypic means across genomic PCA clusters that were subsequently cleaned and consolidated into `phenotypes-and-pca.Rmd` and `figure6.R`. *(Note: reference external Windows CSV paths.)*
+

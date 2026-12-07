@@ -117,44 +117,6 @@ print(levene_results)
 ## 8       Fecundity 0.1347175325 0.179623377 8.676542e-01 0.8676541525
 ```
 
-Generate Figure 2 boxplots illustrating raw variance across cities:
-
-
-``` r
-plot_variance_boxplot <- function(data, y_var, y_label, plot_title) {
-  ggplot(data, aes(x = City, y = .data[[y_var]])) +
-    geom_boxplot(outlier.shape = NA) +
-    geom_jitter(width = 0.2, size = 2) +
-    theme(
-      panel.background = element_rect(fill = "white", colour = "white", linewidth = 0.5),
-      panel.grid.major = element_blank(),
-      panel.grid.minor = element_blank(),
-      legend.position  = "none",
-      axis.line        = element_line(linewidth = 0.5, colour = "black"),
-      axis.text        = element_text(colour = "black", size = 14),
-      axis.title       = element_text(size = 16),
-      plot.title       = element_text(size = 20)
-    ) +
-    labs(x = "City", y = y_label, title = plot_title)
-}
-
-box_bolting   <- plot_variance_boxplot(Harv1GCMidWestInd, "DaysPlantToBolt", "Bolting time (days)", "A")
-box_flowering <- plot_variance_boxplot(Harv1GCMidWestInd, "FlowerTime", "Flowering time (days)", "B")
-box_fh        <- plot_variance_boxplot(Harv1GCMidWestInd, "Height_Flower", "Height at flowering (cm)", "C")
-box_hh        <- plot_variance_boxplot(Harv1GCMidWestInd, "Height_Harvest", "Height at harvest (cm)", "D")
-
-combined_Boxplots <- grid.arrange(
-  box_bolting, box_flowering, box_fh, box_hh,
-  ncol = 2, padding = unit(1, "cm")
-)
-```
-
-![](process-phenotype-data_files/figure-html/variance-boxplots-1.png)<!-- -->
-
-``` r
-ggsave("Fig2_combined_Boxplots_Varience_600dpi_Oct25.tiff", combined_Boxplots, width = 20, height = 16, dpi = 600)
-```
-
 ## 4. Generalized Linear Mixed Models (`glmmTMB`)
 
 Fit full models (`ParentGrowingConditions + City + F2_Rep + (1 | Genotype)`) and reduced null models without `City` (`ParentGrowingConditions + F2_Rep + (1 | Genotype)`) using `glmmTMB`, compare via likelihood ratio tests (`anova`), and inspect `DHARMa` simulated residuals.
@@ -244,7 +206,7 @@ simulateResiduals(res_Rosette_D$city_model, plot = TRUE)
 ```
 ## Object of Class DHARMa with simulated residuals based on 250 simulations with refit = FALSE . See ?DHARMa::simulateResiduals for help. 
 ##  
-## Scaled residual values: 0.264 0.724 0.22 0.696 0.528 0.192 0.72 0.644 0.208 0.508 0.404 0.844 0.204 0.508 0.788 0.628 0.548 0.4 0.692 0.448 ...
+## Scaled residual values: 0.296 0.748 0.244 0.692 0.476 0.176 0.736 0.568 0.24 0.508 0.412 0.856 0.224 0.44 0.804 0.62 0.624 0.4 0.716 0.432 ...
 ```
 
 ``` r
@@ -319,7 +281,7 @@ simulateResiduals(res_TlogFH$city_model, plot = TRUE)
 ```
 ## Object of Class DHARMa with simulated residuals based on 250 simulations with refit = FALSE . See ?DHARMa::simulateResiduals for help. 
 ##  
-## Scaled residual values: 0.344 0.608 0.208 0.824 0.28 0.54 0.58 0.376 0.744 0.536 0.704 0.484 0.676 0.028 0.884 0.548 0.588 0.644 0.84 0.632 ...
+## Scaled residual values: 0.336 0.584 0.216 0.84 0.268 0.556 0.62 0.396 0.748 0.528 0.712 0.512 0.64 0.036 0.816 0.544 0.552 0.652 0.796 0.556 ...
 ```
 
 ``` r
@@ -385,7 +347,7 @@ simulateResiduals(res_BushyScore$city_model, plot = TRUE)
 ```
 ## Object of Class DHARMa with simulated residuals based on 250 simulations with refit = FALSE . See ?DHARMa::simulateResiduals for help. 
 ##  
-## Scaled residual values: 0.904 0.888 0.296 0.32 0.436 0.508 0.332 0.716 0.288 0.48 0.144 0.352 0.312 0.94 0.204 0.404 0.304 0.228 0.176 0.276 ...
+## Scaled residual values: 0.928 0.84 0.324 0.256 0.408 0.52 0.252 0.696 0.328 0.476 0.148 0.384 0.348 0.936 0.252 0.38 0.232 0.264 0.164 0.248 ...
 ```
 
 ``` r
@@ -453,7 +415,7 @@ simulateResiduals(res_Fecundity$city_model, plot = TRUE)
 ```
 ## Object of Class DHARMa with simulated residuals based on 250 simulations with refit = FALSE . See ?DHARMa::simulateResiduals for help. 
 ##  
-## Scaled residual values: 0.848 0.16 0.424 0.632 0.852 0.152 0.96 0.02 0.088 0.78 0.608 0.108 0.724 0.532 0.008 0.936 0.844 0.644 0.228 0.94 ...
+## Scaled residual values: 0.856 0.172 0.436 0.688 0.84 0.188 0.988 0.02 0.092 0.788 0.588 0.112 0.764 0.456 0.008 0.956 0.892 0.624 0.26 0.916 ...
 ```
 
 ### 4.2 Bolting Time, Height at Harvest, and Flowering Time (Gamma Models with Dispersion)
@@ -694,96 +656,41 @@ simulateResiduals(res_FlowerTime$city_model, plot = TRUE)
 ## Scaled residual values: 0.124 0.488 0.848 0.668 0.368 0.5 0.256 0.78 0.836 0.208 0.476 0.744 0.336 0.444 0.988 0.036 0.24 0.4 0.292 0.804 ...
 ```
 
-## 5. Least-Squares Means (EMMs) Plots (Figure 3)
 
-Compute marginal means by `City` using `emmeans` and plot Figure 3 panels for Bolting Time, Rosette Diameter, Flowering Time, and Fecundity.
+## 5. Multiple Testing (FDR) Corrections
+
+Extract the likelihood-ratio test (LRT) p-values from the Section 4 city models (`anova(mod_null, mod_city)`) and apply Benjamini-Hochberg FDR adjustments across the seven traits.
 
 
 ``` r
-city_labels <- c("Detroit", "Grand Rapids", "Kalamazoo", "Madison", "Milwaukee")
-city_fills  <- c("blue", "#06d6a0", "purple", "gold", "#ff6f61")
-city_shapes <- c(21, 24, 22, 23, 25)
-
-plot_lsmeans <- function(model, y_label, plot_title) {
-  emm_df <- as.data.frame(emmeans(model, ~ City))
-
-  ggplot(emm_df, aes(x = City, y = emmean)) +
-    geom_errorbar(aes(ymin = emmean - SE, ymax = emmean + SE, color = City), width = 0.5, linewidth = 0.5) +
-    geom_point(aes(shape = City, colour = City, fill = City), size = 7) +
-    scale_colour_manual(values = rep("black", 5), labels = city_labels) +
-    scale_fill_manual(values = city_fills, labels = city_labels) +
-    scale_shape_manual(values = city_shapes, labels = city_labels) +
-    theme(
-      panel.background = element_rect(fill = "white", colour = "white", linewidth = 0.5),
-      panel.grid.major = element_blank(),
-      panel.grid.minor = element_blank(),
-      legend.position  = "none",
-      axis.line        = element_line(linewidth = 0.5, colour = "black"),
-      axis.text        = element_text(colour = "black", size = 14),
-      axis.title       = element_text(size = 16),
-      plot.title       = element_text(size = 20)
-    ) +
-    labs(x = "City", y = y_label, title = plot_title)
-}
-
-DaysPlantToBolt_plot <- plot_lsmeans(res_Bolt$city_model, "Bolting time (days)", "A")
-Rosette_plot         <- plot_lsmeans(res_Rosette_D$city_model, "Rosette diameter (cm)", "B")
-Flowering_plot       <- plot_lsmeans(res_FlowerTime$city_model, "Flowering time (days)", "C")
-Fecundity_plot       <- plot_lsmeans(res_Fecundity$city_model, "Fecundity", "D")
-
-combined_LSPLOTS <- grid.arrange(
-  DaysPlantToBolt_plot, Rosette_plot, Flowering_plot, Fecundity_plot,
-  ncol = 2, padding = unit(1, "cm")
+lrt_models <- list(
+  DaysPlantToBolt = res_Bolt$lrt,
+  Rosette_D       = res_Rosette_D$lrt,
+  FlowerTime      = res_FlowerTime$lrt,
+  TlogFH          = res_TlogFH$lrt,
+  Tsqrt_HH        = res_HH$lrt,
+  BushyScore      = res_BushyScore$lrt,
+  Fecundity       = res_Fecundity$lrt
 )
-```
 
-![](process-phenotype-data_files/figure-html/lsmeans-plots-1.png)<!-- -->
-
-``` r
-ggsave("combined_LSPLOTS_600.tiff", combined_LSPLOTS, width = 20, height = 16, dpi = 600)
-```
-
-## 6. Multiple Testing (FDR) Corrections
-
-Apply Benjamini-Hochberg FDR adjustments across model comparison p-values.
-
-
-``` r
-P_Table1 <- c(0.0113, 0.0242, 0.0096, 0.5376, 0.4884, 0.3802, 0.0121)
-fdr_P_Table1 <- p.adjust(P_Table1, method = "BH")
-print(fdr_P_Table1)
+lrt_fdr_results <- data.frame(
+  Trait     = names(lrt_models),
+  Chisq     = sapply(lrt_models, function(x) x$Chisq[2]),
+  Df        = sapply(lrt_models, function(x) x$`Chi Df`[2]),
+  P_value   = sapply(lrt_models, function(x) x$`Pr(>Chisq)`[2]),
+  row.names = NULL
+)
+lrt_fdr_results$P_BH <- p.adjust(lrt_fdr_results$P_value, method = "BH")
+print(lrt_fdr_results)
 ```
 
 ```
-## [1] 0.02823333 0.04235000 0.02823333 0.53760000 0.53760000 0.53228000 0.02823333
-```
-
-``` r
-P_Table2 <- c(0.012, 0.038, 0.009, 0.944, 0.916, 0.822, 0.014)
-fdr_P_Table2 <- p.adjust(P_Table2, method = "BH")
-print(fdr_P_Table2)
-```
-
-```
-## [1] 0.03266667 0.06650000 0.03266667 0.94400000 0.94400000 0.94400000 0.03266667
-```
-
-``` r
-GxE_P_Calculated <- c(0.8390, 0.6393, 0.6536, 0.8911, 0.4718, 0.7394, 0.0931)
-fdr_P_GxE <- p.adjust(GxE_P_Calculated, method = "BH")
-print(fdr_P_GxE)
-```
-
-```
-## [1] 0.8911 0.8911 0.8911 0.8911 0.8911 0.8911 0.6517
-```
-
-``` r
-GxE_P_Model <- c(0.582, 0.281, 0.298, 0.689, 0.570, 0.410, 0.003)
-fdr_P_GxE_Model <- p.adjust(GxE_P_Model, method = "BH")
-print(fdr_P_GxE_Model)
-```
-
-```
-## [1] 0.679 0.679 0.679 0.689 0.679 0.679 0.021
+##             Trait      Chisq Df     P_value       P_BH
+## 1 DaysPlantToBolt 12.8152956  4 0.012214459 0.03218576
+## 2       Rosette_D 10.1558887  4 0.037882053 0.06629359
+## 3      FlowerTime 13.3997501  4 0.009479052 0.03218576
+## 4          TlogFH  0.7595709  4 0.943784486 0.94378449
+## 5        Tsqrt_HH  0.9603173  4 0.915752287 0.94378449
+## 6      BushyScore  1.4236590  4 0.840072722 0.94378449
+## 7       Fecundity 12.5337046  4 0.013793897 0.03218576
 ```

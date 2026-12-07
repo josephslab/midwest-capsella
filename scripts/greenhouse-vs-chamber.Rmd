@@ -1,0 +1,336 @@
+---
+title: "Greenhouse vs. Growth Chamber (GxE) Phenotype Analysis"
+date: "2026-12-02"
+output:
+  html_document:
+    keep_md: yes
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+## 1. Load Packages
+
+```{r libraries}
+library(dplyr)
+library(car)
+library(glmmTMB)
+library(DHARMa)
+library(emmeans)
+```
+
+## 2. Data Preparation, Shared-Genotype Subsetting, and Outlier Removal
+
+Load the raw first-harvest dataset, compute composite phenotypes (`Fecundity` and `BushyScore`), filter to Midwestern populations grown in the growth chamber (`GC`) or greenhouse (`GH`), retain only genotypes represented in **both** environments, screen univariate outliers (> 3 SD within both `City` and `GrowingConditions`), and compute derived/transformed traits (`FlowerTime` and `Tsqrt_HH`).
+
+```{r data-prep}
+Harv1Individuals <- read.csv("../data/1stHarvRformatedSeeds_Nov27.csv")
+
+# Calculate Fecundity and Bushiness Score (consistent with process-phenotype-data.Rmd)
+Harv1Individuals <- Harv1Individuals %>%
+  mutate(
+    Fecundity = (Seed_count / 5) * N_Fruits,
+    across(c(HavHeight_Scaled, Rosbranches_Scaled, Caulibranches_Scaled), ~ as.vector(scale(.))),
+    BushyScore = (Rosbranches_Scaled - Caulibranches_Scaled - HavHeight_Scaled) / 2
+  )
+
+# Filter to Midwestern GC and GH individuals
+# Note: uses `%in%` (fixing `== c("GC", "GH")` vector recycling in the original script)
+GCGHInd <- Harv1Individuals %>%
+  filter(City != "New York", GrowingConditions %in% c("GC", "GH")) %>%
+  mutate(FlowerTime = DaysPlantToBolt + DaysBoltToFlower)
+
+# Retain only genotypes present in both GC and GH treatments
+shared_genotypes <- GCGHInd %>%
+  group_by(Genotype) %>%
+  filter(n_distinct(GrowingConditions) == 2) %>%
+  pull(Genotype) %>%
+  unique()
+
+GCvsGHData <- GCGHInd %>%
+  filter(Genotype %in% shared_genotypes) %>%
+  droplevels()
+
+# Screen for univariate outliers (> 3 SD from BOTH City mean and GrowingConditions mean)
+measured_traits <- c(
+  "Rosette_D", "Height_Flower", "Height_Harvest", "N_Fruits",
+  "Rosette_branches", "Cauline_branches", "DaysFridgetoGerm",
+  "DaysPlantToBolt", "DaysBoltToFlower", "Seed_count",
+  "Fecundity", "BushyScore", "FlowerTime"
+)
+
+z_abs <- function(x) {
+  x <- as.numeric(x)
+  abs(x - mean(x, na.rm = TRUE)) / sd(x, na.rm = TRUE)
+}
+
+GCvsGHData <- GCvsGHData %>%
+  mutate(across(all_of(measured_traits), as.numeric))
+
+for (tr in measured_traits) {
+  z_city <- ave(GCvsGHData[[tr]], GCvsGHData$City, FUN = z_abs)
+  z_env  <- ave(GCvsGHData[[tr]], GCvsGHData$GrowingConditions, FUN = z_abs)
+  is_outlier <- !is.na(z_city) & !is.na(z_env) & z_city > 3.0 & z_env > 3.0
+  GCvsGHData[[tr]][is_outlier] <- NA_real_
+}
+
+# Derived transformations and factor conversions
+GCvsGHData <- GCvsGHData %>%
+  mutate(
+    HHreversed = max(Height_Harvest, na.rm = TRUE) + 1 - Height_Harvest,
+    Tsqrt_HH   = sqrt(HHreversed),
+    across(
+      c(Individual, Population, City_L, City, ParentBlock,
+        ParentGrowingConditions, GrowingConditions, Genotype, F2_Rep),
+      as.factor
+    )
+  )
+
+# Verify sample sizes across environments and cities
+table(GCvsGHData$City, GCvsGHData$GrowingConditions)
+```
+
+## 3. Summary Statistics & Homogeneity of Variance (Levene's Tests)
+
+Compute trait means and standard errors by growing environment (`GC` vs. `GH`), and run Levene's tests for homogeneity of variance across `City`, `ParentGrowingConditions`, and `GrowingConditions` with Benjamini-Hochberg FDR adjustment.
+
+```{r summary-and-levene}
+modeled_traits <- c(
+  "Rosette_D", "DaysPlantToBolt", "FlowerTime",
+  "Height_Flower", "Height_Harvest", "Tsqrt_HH",
+  "BushyScore", "Fecundity"
+)
+
+# Means and SEs by GrowingConditions
+env_summary <- do.call(rbind, lapply(modeled_traits, function(tr) {
+  GCvsGHData %>%
+    group_by(GrowingConditions) %>%
+    summarise(
+      Trait = tr,
+      N     = sum(!is.na(.data[[tr]])),
+      Mean  = mean(.data[[tr]], na.rm = TRUE),
+      SE    = sd(.data[[tr]], na.rm = TRUE) / sqrt(sum(!is.na(.data[[tr]]))),
+      .groups = "drop"
+    )
+}))
+print(env_summary)
+
+# Levene's tests across City, ParentGrowingConditions, and GrowingConditions
+levene_city_p <- sapply(modeled_traits, function(tr) {
+  leveneTest(reformulate("City", response = tr), data = GCvsGHData)$`Pr(>F)`[1]
+})
+levene_pgc_p <- sapply(modeled_traits, function(tr) {
+  leveneTest(reformulate("ParentGrowingConditions", response = tr), data = GCvsGHData)$`Pr(>F)`[1]
+})
+levene_env_p <- sapply(modeled_traits, function(tr) {
+  leveneTest(reformulate("GrowingConditions", response = tr), data = GCvsGHData)$`Pr(>F)`[1]
+})
+
+levene_results <- data.frame(
+  Trait     = modeled_traits,
+  City_P    = levene_city_p,
+  City_P_BH = p.adjust(levene_city_p, method = "BH"),
+  PGC_P     = levene_pgc_p,
+  PGC_P_BH  = p.adjust(levene_pgc_p, method = "BH"),
+  Env_P     = levene_env_p,
+  Env_P_BH  = p.adjust(levene_env_p, method = "BH"),
+  row.names = NULL
+)
+print(levene_results)
+```
+
+## 4. Genotype-by-Environment (`City * GrowingConditions`) Models (`glmmTMB`)
+
+Test for differences in plasticity across cities (G×E) by comparing full models containing `City * GrowingConditions` against additive reduced models (`City + GrowingConditions`) via likelihood-ratio tests (`anova`), and inspect `DHARMa` simulated residuals.
+
+```{r gxe-helper}
+fit_gxe_glmm <- function(response, data, family = gaussian(), dispformula = ~ 1, reml = FALSE) {
+  full_formula <- as.formula(paste(
+    response, "~ ParentGrowingConditions + City + F2_Rep + GrowingConditions + City:GrowingConditions + (1 | Genotype)"
+  ))
+  null_formula <- as.formula(paste(
+    response, "~ ParentGrowingConditions + City + F2_Rep + GrowingConditions + (1 | Genotype)"
+  ))
+
+  mod_full <- glmmTMB(full_formula, dispformula = dispformula, family = family, data = data, REML = reml)
+  mod_null <- glmmTMB(null_formula, dispformula = dispformula, family = family, data = data, REML = reml)
+
+  list(
+    full_model = mod_full,
+    null_model = mod_null,
+    lrt        = anova(mod_null, mod_full)
+  )
+}
+```
+
+### 4.1 Gaussian Models (Rosette Diameter, Height at Flowering, Bushiness Score, and Fecundity)
+
+```{r gxe-gaussian-models}
+# Rosette Diameter
+gxe_Rosette_D <- fit_gxe_glmm(
+  "Rosette_D", GCvsGHData,
+  family = gaussian(), dispformula = ~ GrowingConditions
+)
+summary(gxe_Rosette_D$full_model)
+gxe_Rosette_D$lrt
+simulateResiduals(gxe_Rosette_D$full_model, plot = TRUE)
+
+# Height at Flowering
+gxe_Height_Flower <- fit_gxe_glmm(
+  "Height_Flower", GCvsGHData,
+  family = gaussian(), dispformula = ~ ParentGrowingConditions
+)
+summary(gxe_Height_Flower$full_model)
+gxe_Height_Flower$lrt
+simulateResiduals(gxe_Height_Flower$full_model, plot = TRUE)
+
+# Bushiness Score
+gxe_BushyScore <- fit_gxe_glmm(
+  "BushyScore", GCvsGHData,
+  family = gaussian(), dispformula = ~ GrowingConditions
+)
+summary(gxe_BushyScore$full_model)
+gxe_BushyScore$lrt
+simulateResiduals(gxe_BushyScore$full_model, plot = TRUE)
+
+# Fecundity
+gxe_Fecundity <- fit_gxe_glmm(
+  "Fecundity", GCvsGHData,
+  family = gaussian(), dispformula = ~ GrowingConditions
+)
+summary(gxe_Fecundity$full_model)
+gxe_Fecundity$lrt
+simulateResiduals(gxe_Fecundity$full_model, plot = TRUE)
+```
+
+### 4.2 Gamma Models with Dispersion (Bolting Time, Flowering Time, and Height at Harvest)
+
+```{r gxe-gamma-models}
+gamma_disp_full <- ~ City + ParentGrowingConditions + GrowingConditions
+
+# Bolting Time
+gxe_Bolt <- fit_gxe_glmm(
+  "DaysPlantToBolt", GCvsGHData,
+  family = Gamma(link = "log"), dispformula = gamma_disp_full
+)
+summary(gxe_Bolt$full_model)
+gxe_Bolt$lrt
+simulateResiduals(gxe_Bolt$full_model, plot = TRUE)
+
+# Flowering Time
+gxe_FlowerTime <- fit_gxe_glmm(
+  "FlowerTime", GCvsGHData,
+  family = Gamma(link = "log"), dispformula = gamma_disp_full
+)
+summary(gxe_FlowerTime$full_model)
+gxe_FlowerTime$lrt
+simulateResiduals(gxe_FlowerTime$full_model, plot = TRUE)
+
+# Height at Harvest (square-root reversed)
+gxe_HH <- fit_gxe_glmm(
+  "Tsqrt_HH", GCvsGHData,
+  family = Gamma(link = "log"), dispformula = ~ GrowingConditions
+)
+summary(gxe_HH$full_model)
+gxe_HH$lrt
+simulateResiduals(gxe_HH$full_model, plot = TRUE)
+```
+
+### 4.3 Post-Hoc G×E Contrasts for Fecundity (`emmeans`)
+
+Estimate marginal means of `Fecundity` in each environment within each city, compute the environmental shift (`GC - GH`) per city, and compare those environmental responses pairwise across cities with Tukey adjustment.
+
+```{r fecundity-gxe-emmeans}
+# 1. Estimated marginal means per environment within each city
+FecundityGCvGH_emm <- emmeans(gxe_Fecundity$full_model, ~ GrowingConditions | City)
+summary(FecundityGCvGH_emm)
+
+# 2. Environmental difference (GC vs. GH) within each city
+Fecundity_response <- contrast(FecundityGCvGH_emm, method = "pairwise", adjust = "none")
+summary(Fecundity_response)
+
+# 3. Pairwise comparisons of environmental responses across cities
+Fecundity_GxE_pairs <- pairs(Fecundity_response, by = NULL, adjust = "tukey")
+summary(Fecundity_GxE_pairs)
+```
+
+### 4.4 Multiple Testing (FDR) Correction for G×E LRTs
+
+Programmatically extract LRT statistics and p-values from the seven Section 4 G×E models and apply Benjamini-Hochberg FDR adjustment.
+
+```{r gxe-fdr}
+gxe_lrt_list <- list(
+  DaysPlantToBolt = gxe_Bolt$lrt,
+  Rosette_D       = gxe_Rosette_D$lrt,
+  FlowerTime      = gxe_FlowerTime$lrt,
+  Height_Flower   = gxe_Height_Flower$lrt,
+  Tsqrt_HH        = gxe_HH$lrt,
+  BushyScore      = gxe_BushyScore$lrt,
+  Fecundity       = gxe_Fecundity$lrt
+)
+
+gxe_fdr_results <- data.frame(
+  Trait     = names(gxe_lrt_list),
+  Chisq     = sapply(gxe_lrt_list, function(x) x$Chisq[2]),
+  Df        = sapply(gxe_lrt_list, function(x) x$`Chi Df`[2]),
+  P_value   = sapply(gxe_lrt_list, function(x) x$`Pr(>Chisq)`[2]),
+  row.names = NULL
+)
+gxe_fdr_results$P_BH <- p.adjust(gxe_fdr_results$P_value, method = "BH")
+print(gxe_fdr_results)
+```
+
+## 5. Main Effect of Growing Environment (`GrowingConditions`) Models (`glmmTMB`)
+
+Test the main effect of `GrowingConditions` (growth chamber vs. greenhouse) by comparing additive models (`ParentGrowingConditions + City + F2_Rep + GrowingConditions + (1 | Genotype)`) against reduced models omitting `GrowingConditions`. *(Note: for `Fecundity`, interpret the main effect cautiously if the `City × GrowingConditions` interaction in Section 4 is significant.)*
+
+```{r env-helper}
+fit_env_glmm <- function(response, data, family = gaussian(), dispformula = ~ 1, reml = FALSE) {
+  full_formula <- as.formula(paste(
+    response, "~ ParentGrowingConditions + F2_Rep + City + GrowingConditions + (1 | Genotype)"
+  ))
+  null_formula <- as.formula(paste(
+    response, "~ ParentGrowingConditions + F2_Rep + City + (1 | Genotype)"
+  ))
+
+  mod_full <- glmmTMB(full_formula, dispformula = dispformula, family = family, data = data, REML = reml)
+  mod_null <- glmmTMB(null_formula, dispformula = dispformula, family = family, data = data, REML = reml)
+
+  list(
+    full_model = mod_full,
+    null_model = mod_null,
+    lrt        = anova(mod_null, mod_full)
+  )
+}
+```
+
+```{r env-models}
+env_Rosette_D     <- fit_env_glmm("Rosette_D",       GCvsGHData, family = gaussian(),          dispformula = ~ GrowingConditions)
+env_Height_Flower <- fit_env_glmm("Height_Flower",   GCvsGHData, family = gaussian(),          dispformula = ~ ParentGrowingConditions)
+env_BushyScore    <- fit_env_glmm("BushyScore",      GCvsGHData, family = gaussian(),          dispformula = ~ GrowingConditions)
+env_Fecundity     <- fit_env_glmm("Fecundity",       GCvsGHData, family = gaussian(),          dispformula = ~ GrowingConditions)
+env_Bolt          <- fit_env_glmm("DaysPlantToBolt", GCvsGHData, family = Gamma(link = "log"), dispformula = gamma_disp_full)
+env_FlowerTime    <- fit_env_glmm("FlowerTime",      GCvsGHData, family = Gamma(link = "log"), dispformula = gamma_disp_full)
+env_HH            <- fit_env_glmm("Tsqrt_HH",        GCvsGHData, family = Gamma(link = "log"), dispformula = ~ GrowingConditions)
+
+env_lrt_list <- list(
+  DaysPlantToBolt = env_Bolt$lrt,
+  Rosette_D       = env_Rosette_D$lrt,
+  FlowerTime      = env_FlowerTime$lrt,
+  Height_Flower   = env_Height_Flower$lrt,
+  Tsqrt_HH        = env_HH$lrt,
+  BushyScore      = env_BushyScore$lrt,
+  Fecundity       = env_Fecundity$lrt
+)
+
+env_fdr_results <- data.frame(
+  Trait     = names(env_lrt_list),
+  Chisq     = sapply(env_lrt_list, function(x) x$Chisq[2]),
+  Df        = sapply(env_lrt_list, function(x) x$`Chi Df`[2]),
+  P_value   = sapply(env_lrt_list, function(x) x$`Pr(>Chisq)`[2]),
+  row.names = NULL
+)
+env_fdr_results$P_BH <- p.adjust(env_fdr_results$P_value, method = "BH")
+print(env_fdr_results)
+```
