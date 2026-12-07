@@ -5,7 +5,9 @@ library(ggplot2)
 library(glmmTMB)
 library(emmeans)
 library(multcomp)
+library(grid)
 library(gridExtra)
+library(gtable)
 
 # Resolve paths whether run from project root or scripts/ directory
 data_path <- if (file.exists("data/1stHarvRformatedSeeds_Nov27.csv")) {
@@ -164,9 +166,11 @@ plot_lsmeans_with_points <- function(data, y_var, model, y_label, plot_title) {
       panel.grid.minor = element_blank(),
       legend.position  = "none",
       axis.line        = element_line(linewidth = 0.5, colour = "black"),
-      axis.text        = element_text(colour = "black", size = 20),
+      axis.text.x      = element_text(colour = "black", size = 18, angle = 25, hjust = 1),
+      axis.text.y      = element_text(colour = "black", size = 20),
       axis.title       = element_text(size = 25),
-      plot.title       = element_text(size = 30)
+      plot.title       = element_text(size = 30),
+      plot.margin      = margin(15, 20, 15, 20, "pt")
     ) +
     labs(x = "City", y = y_label, title = plot_title)
 }
@@ -189,11 +193,13 @@ combined_LSPLOTS <- arrangeGrob(
   DaysPlantToBolt_plot, Rosette_plot, Flowering_plot, Fecundity_plot,
   ncol = 2, padding = unit(2, "cm")
 )
+combined_LSPLOTS <- gtable_add_padding(combined_LSPLOTS, unit(1.2, "cm"))
 
 ggsave(
   filename = file.path(fig_dir, "figure2_lsmeans_with_points.png"),
   plot     = combined_LSPLOTS,
   width    = 20,
   height   = 16,
-  dpi      = 600
+  dpi      = 600,
+  bg       = "white"
 )
