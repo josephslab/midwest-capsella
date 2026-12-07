@@ -1,9 +1,10 @@
-# Generate Figure 2: Genotype Means with Model LS Means and SE Error Bars
+# Generate Figure 2: Genotype Means with Model LS Means, SE Error Bars, and Tukey Post-Hoc Letters
 
 library(dplyr)
 library(ggplot2)
 library(glmmTMB)
 library(emmeans)
+library(multcomp)
 library(gridExtra)
 
 # Resolve paths whether run from project root or scripts/ directory
@@ -101,10 +102,29 @@ city_shapes <- c(21, 24, 22, 23, 25)
 
 plot_lsmeans_with_points <- function(data, y_var, model, y_label, plot_title) {
   # Obtain marginal means on the response scale so they match the trait values
-  emm_df <- as.data.frame(emmeans(model, ~ City, type = "response"))
+  emm_link <- emmeans(model, ~ City)
+  emm_df   <- as.data.frame(summary(emm_link, type = "response"))
   if ("response" %in% names(emm_df)) {
     emm_df$emmean <- emm_df$response
   }
+
+  # Compute Tukey-adjusted compact letter display (alpha = 0.05)
+  cld_df <- as.data.frame(
+    cld(emm_link, adjust = "tukey", Letters = letters, alpha = 0.05)
+  ) %>%
+    transmute(
+      City  = factor(City, levels = levels(data$City)),
+      label = trimws(.group)
+    )
+
+  y_range <- diff(range(c(data[[y_var]], emm_df$emmean + emm_df$SE, emm_df$emmean - emm_df$SE), na.rm = TRUE))
+
+  ann_df <- data %>%
+    group_by(City) %>%
+    summarise(y_pt_max = max(.data[[y_var]], na.rm = TRUE), .groups = "drop") %>%
+    left_join(emm_df %>% transmute(City, y_eb_max = emmean + SE), by = "City") %>%
+    left_join(cld_df, by = "City") %>%
+    mutate(y_pos = pmax(y_pt_max, y_eb_max, na.rm = TRUE) + 0.05 * y_range)
 
   ggplot() +
     geom_jitter(
@@ -127,9 +147,17 @@ plot_lsmeans_with_points <- function(data, y_var, model, y_label, plot_title) {
       aes(x = City, y = emmean, shape = City, colour = City, fill = City),
       size = 7
     ) +
+    geom_text(
+      data     = ann_df,
+      aes(x = City, y = y_pos, label = label),
+      colour   = "black",
+      size     = 7,
+      fontface = "bold"
+    ) +
     scale_colour_manual(values = rep("black", 5), labels = city_labels) +
     scale_fill_manual(values = city_fills, labels = city_labels) +
     scale_shape_manual(values = city_shapes, labels = city_labels) +
+    scale_y_continuous(expand = expansion(mult = c(0.05, 0.12))) +
     theme(
       panel.background = element_rect(fill = "white", colour = "white", linewidth = 0.5),
       panel.grid.major = element_blank(),
@@ -143,6 +171,7 @@ plot_lsmeans_with_points <- function(data, y_var, model, y_label, plot_title) {
     labs(x = "City", y = y_label, title = plot_title)
 }
 
+set.seed(123)
 DaysPlantToBolt_plot <- plot_lsmeans_with_points(
   genotype_means, "DaysPlantToBolt", mod_Bolt, "Bolting time (days)", "A"
 )

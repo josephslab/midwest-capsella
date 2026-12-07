@@ -246,3 +246,52 @@ knitr::kable(
 dir.create("../tables", showWarnings = FALSE, recursive = TRUE)
 write.csv(lrt_fdr_results, "../tables/table1_city_lrt.csv", row.names = FALSE)
 ```
+
+## 6. Post-Hoc Tukey Pairwise City Comparisons (Supplementary Table)
+
+Compute Tukey-adjusted pairwise comparisons among cities (`emmeans::pairs(..., adjust = "tukey")`) for all seven traits in Table 1, display the resulting supplementary table, and write it to `tables/supp_table_city_tukey_pairwise.csv`. *(Note: contrasts are reported on the model link scale — identity differences for Gaussian models and log-scale differences for log-link Gamma models.)*
+
+```{r city-tukey-posthoc}
+city_models <- list(
+  DaysPlantToBolt = list(model = res_Bolt$city_model,       scale = "log link"),
+  Rosette_D       = list(model = res_Rosette_D$city_model,  scale = "identity"),
+  FlowerTime      = list(model = res_FlowerTime$city_model, scale = "log link"),
+  TlogFH          = list(model = res_TlogFH$city_model,     scale = "identity (log-transformed trait)"),
+  Tsqrt_HH        = list(model = res_HH$city_model,         scale = "log link (sqrt-reversed trait)"),
+  BushyScore      = list(model = res_BushyScore$city_model, scale = "identity"),
+  Fecundity       = list(model = res_Fecundity$city_model,  scale = "identity")
+)
+
+tukey_city_results <- do.call(rbind, lapply(names(city_models), function(tr) {
+  emm   <- emmeans(city_models[[tr]]$model, ~ City)
+  pw_df <- as.data.frame(pairs(emm, adjust = "tukey"))
+  data.frame(
+    Trait     = tr,
+    Scale     = city_models[[tr]]$scale,
+    Contrast  = pw_df$contrast,
+    Estimate  = pw_df$estimate,
+    SE        = pw_df$SE,
+    Df        = pw_df$df,
+    z_ratio   = pw_df$z.ratio,
+    P_tukey   = pw_df$p.value,
+    row.names = NULL
+  )
+}))
+
+# Display Supplementary Table
+tukey_display <- tukey_city_results %>%
+  mutate(
+    Estimate = round(Estimate, 3),
+    SE       = round(SE, 3),
+    z_ratio  = round(z_ratio, 3),
+    P_tukey  = formatC(P_tukey, digits = 3, format = "g")
+  )
+knitr::kable(
+  tukey_display,
+  caption = "Supplementary Table: Tukey-adjusted pairwise city comparisons (emmeans) corresponding to the Table 1 mixed-effects models."
+)
+
+# Write Supplementary Table to CSV
+dir.create("../tables", showWarnings = FALSE, recursive = TRUE)
+write.csv(tukey_city_results, "../tables/supp_table_city_tukey_pairwise.csv", row.names = FALSE)
+```

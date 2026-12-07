@@ -748,3 +748,132 @@ Table: Table 1: Likelihood-ratio test (LRT) results testing the effect of City o
 dir.create("../tables", showWarnings = FALSE, recursive = TRUE)
 write.csv(lrt_fdr_results, "../tables/table1_city_lrt.csv", row.names = FALSE)
 ```
+
+## 6. Post-Hoc Tukey Pairwise City Comparisons (Supplementary Table)
+
+Compute Tukey-adjusted pairwise comparisons among cities (`emmeans::pairs(..., adjust = "tukey")`) for all seven traits in Table 1, display the resulting supplementary table, and write it to `tables/supp_table_city_tukey_pairwise.csv`. *(Note: contrasts are reported on the model link scale — identity differences for Gaussian models and log-scale differences for log-link Gamma models.)*
+
+
+``` r
+city_models <- list(
+  DaysPlantToBolt = list(model = res_Bolt$city_model,       scale = "log link"),
+  Rosette_D       = list(model = res_Rosette_D$city_model,  scale = "identity"),
+  FlowerTime      = list(model = res_FlowerTime$city_model, scale = "log link"),
+  TlogFH          = list(model = res_TlogFH$city_model,     scale = "identity (log-transformed trait)"),
+  Tsqrt_HH        = list(model = res_HH$city_model,         scale = "log link (sqrt-reversed trait)"),
+  BushyScore      = list(model = res_BushyScore$city_model, scale = "identity"),
+  Fecundity       = list(model = res_Fecundity$city_model,  scale = "identity")
+)
+
+tukey_city_results <- do.call(rbind, lapply(names(city_models), function(tr) {
+  emm   <- emmeans(city_models[[tr]]$model, ~ City)
+  pw_df <- as.data.frame(pairs(emm, adjust = "tukey"))
+  data.frame(
+    Trait     = tr,
+    Scale     = city_models[[tr]]$scale,
+    Contrast  = pw_df$contrast,
+    Estimate  = pw_df$estimate,
+    SE        = pw_df$SE,
+    Df        = pw_df$df,
+    z_ratio   = pw_df$z.ratio,
+    P_tukey   = pw_df$p.value,
+    row.names = NULL
+  )
+}))
+
+# Display Supplementary Table
+tukey_display <- tukey_city_results %>%
+  mutate(
+    Estimate = round(Estimate, 3),
+    SE       = round(SE, 3),
+    z_ratio  = round(z_ratio, 3),
+    P_tukey  = formatC(P_tukey, digits = 3, format = "g")
+  )
+knitr::kable(
+  tukey_display,
+  caption = "Supplementary Table: Tukey-adjusted pairwise city comparisons (emmeans) corresponding to the Table 1 mixed-effects models."
+)
+```
+
+
+
+Table: Supplementary Table: Tukey-adjusted pairwise city comparisons (emmeans) corresponding to the Table 1 mixed-effects models.
+
+|Trait           |Scale                            |Contrast                 |  Estimate|       SE|  Df| z_ratio|P_tukey |
+|:---------------|:--------------------------------|:------------------------|---------:|--------:|---:|-------:|:-------|
+|DaysPlantToBolt |log link                         |Detroit - Grand Rapids   |    -0.363|    0.135| Inf|  -2.701|0.0539  |
+|DaysPlantToBolt |log link                         |Detroit - Kalamazoo      |    -0.336|    0.135| Inf|  -2.494|0.0919  |
+|DaysPlantToBolt |log link                         |Detroit - Madison        |     0.039|    0.147| Inf|   0.263|0.999   |
+|DaysPlantToBolt |log link                         |Detroit - Milwaukee      |    -0.217|    0.142| Inf|  -1.525|0.546   |
+|DaysPlantToBolt |log link                         |Grand Rapids - Kalamazoo |     0.028|    0.103| Inf|   0.268|0.999   |
+|DaysPlantToBolt |log link                         |Grand Rapids - Madison   |     0.402|    0.133| Inf|   3.033|0.0205  |
+|DaysPlantToBolt |log link                         |Grand Rapids - Milwaukee |     0.146|    0.109| Inf|   1.334|0.67    |
+|DaysPlantToBolt |log link                         |Kalamazoo - Madison      |     0.374|    0.131| Inf|   2.862|0.0342  |
+|DaysPlantToBolt |log link                         |Kalamazoo - Milwaukee    |     0.118|    0.116| Inf|   1.024|0.844   |
+|DaysPlantToBolt |log link                         |Madison - Milwaukee      |    -0.256|    0.141| Inf|  -1.812|0.367   |
+|Rosette_D       |identity                         |Detroit - Grand Rapids   |    -6.006|    2.188| Inf|  -2.745|0.0476  |
+|Rosette_D       |identity                         |Detroit - Kalamazoo      |    -3.552|    2.186| Inf|  -1.625|0.482   |
+|Rosette_D       |identity                         |Detroit - Madison        |    -0.572|    2.438| Inf|  -0.235|0.999   |
+|Rosette_D       |identity                         |Detroit - Milwaukee      |    -2.437|    2.313| Inf|  -1.054|0.83    |
+|Rosette_D       |identity                         |Grand Rapids - Kalamazoo |     2.454|    1.589| Inf|   1.545|0.533   |
+|Rosette_D       |identity                         |Grand Rapids - Madison   |     5.434|    2.164| Inf|   2.511|0.0881  |
+|Rosette_D       |identity                         |Grand Rapids - Milwaukee |     3.569|    1.716| Inf|   2.080|0.229   |
+|Rosette_D       |identity                         |Kalamazoo - Madison      |     2.980|    2.136| Inf|   1.395|0.631   |
+|Rosette_D       |identity                         |Kalamazoo - Milwaukee    |     1.115|    1.800| Inf|   0.619|0.972   |
+|Rosette_D       |identity                         |Madison - Milwaukee      |    -1.865|    2.301| Inf|  -0.811|0.927   |
+|FlowerTime      |log link                         |Detroit - Grand Rapids   |    -0.314|    0.121| Inf|  -2.604|0.0697  |
+|FlowerTime      |log link                         |Detroit - Kalamazoo      |    -0.300|    0.120| Inf|  -2.491|0.0925  |
+|FlowerTime      |log link                         |Detroit - Madison        |     0.062|    0.132| Inf|   0.466|0.99    |
+|FlowerTime      |log link                         |Detroit - Milwaukee      |    -0.188|    0.128| Inf|  -1.474|0.58    |
+|FlowerTime      |log link                         |Grand Rapids - Kalamazoo |     0.014|    0.092| Inf|   0.154|1       |
+|FlowerTime      |log link                         |Grand Rapids - Madison   |     0.376|    0.119| Inf|   3.154|0.0139  |
+|FlowerTime      |log link                         |Grand Rapids - Milwaukee |     0.126|    0.098| Inf|   1.282|0.702   |
+|FlowerTime      |log link                         |Kalamazoo - Madison      |     0.362|    0.117| Inf|   3.083|0.0175  |
+|FlowerTime      |log link                         |Kalamazoo - Milwaukee    |     0.112|    0.103| Inf|   1.084|0.815   |
+|FlowerTime      |log link                         |Madison - Milwaukee      |    -0.250|    0.127| Inf|  -1.969|0.281   |
+|TlogFH          |identity (log-transformed trait) |Detroit - Grand Rapids   |     0.145|    0.263| Inf|   0.549|0.982   |
+|TlogFH          |identity (log-transformed trait) |Detroit - Kalamazoo      |     0.202|    0.261| Inf|   0.773|0.938   |
+|TlogFH          |identity (log-transformed trait) |Detroit - Madison        |     0.082|    0.282| Inf|   0.289|0.998   |
+|TlogFH          |identity (log-transformed trait) |Detroit - Milwaukee      |     0.204|    0.277| Inf|   0.735|0.948   |
+|TlogFH          |identity (log-transformed trait) |Grand Rapids - Kalamazoo |     0.057|    0.199| Inf|   0.287|0.999   |
+|TlogFH          |identity (log-transformed trait) |Grand Rapids - Madison   |    -0.063|    0.258| Inf|  -0.244|0.999   |
+|TlogFH          |identity (log-transformed trait) |Grand Rapids - Milwaukee |     0.059|    0.215| Inf|   0.276|0.999   |
+|TlogFH          |identity (log-transformed trait) |Kalamazoo - Madison      |    -0.120|    0.252| Inf|  -0.477|0.989   |
+|TlogFH          |identity (log-transformed trait) |Kalamazoo - Milwaukee    |     0.002|    0.222| Inf|   0.009|1       |
+|TlogFH          |identity (log-transformed trait) |Madison - Milwaukee      |     0.122|    0.273| Inf|   0.447|0.992   |
+|Tsqrt_HH        |log link (sqrt-reversed trait)   |Detroit - Grand Rapids   |    -0.004|    0.069| Inf|  -0.065|1       |
+|Tsqrt_HH        |log link (sqrt-reversed trait)   |Detroit - Kalamazoo      |    -0.001|    0.072| Inf|  -0.012|1       |
+|Tsqrt_HH        |log link (sqrt-reversed trait)   |Detroit - Madison        |     0.043|    0.076| Inf|   0.568|0.98    |
+|Tsqrt_HH        |log link (sqrt-reversed trait)   |Detroit - Milwaukee      |    -0.032|    0.072| Inf|  -0.438|0.992   |
+|Tsqrt_HH        |log link (sqrt-reversed trait)   |Grand Rapids - Kalamazoo |     0.004|    0.063| Inf|   0.057|1       |
+|Tsqrt_HH        |log link (sqrt-reversed trait)   |Grand Rapids - Madison   |     0.047|    0.072| Inf|   0.656|0.966   |
+|Tsqrt_HH        |log link (sqrt-reversed trait)   |Grand Rapids - Milwaukee |    -0.027|    0.059| Inf|  -0.460|0.991   |
+|Tsqrt_HH        |log link (sqrt-reversed trait)   |Kalamazoo - Madison      |     0.044|    0.073| Inf|   0.600|0.975   |
+|Tsqrt_HH        |log link (sqrt-reversed trait)   |Kalamazoo - Milwaukee    |    -0.031|    0.068| Inf|  -0.453|0.991   |
+|Tsqrt_HH        |log link (sqrt-reversed trait)   |Madison - Milwaukee      |    -0.075|    0.076| Inf|  -0.982|0.864   |
+|BushyScore      |identity                         |Detroit - Grand Rapids   |     0.303|    0.345| Inf|   0.878|0.905   |
+|BushyScore      |identity                         |Detroit - Kalamazoo      |     0.290|    0.346| Inf|   0.838|0.919   |
+|BushyScore      |identity                         |Detroit - Madison        |     0.059|    0.378| Inf|   0.156|1       |
+|BushyScore      |identity                         |Detroit - Milwaukee      |     0.093|    0.371| Inf|   0.249|0.999   |
+|BushyScore      |identity                         |Grand Rapids - Kalamazoo |    -0.013|    0.268| Inf|  -0.050|1       |
+|BushyScore      |identity                         |Grand Rapids - Madison   |    -0.244|    0.342| Inf|  -0.713|0.954   |
+|BushyScore      |identity                         |Grand Rapids - Milwaukee |    -0.211|    0.286| Inf|  -0.737|0.948   |
+|BushyScore      |identity                         |Kalamazoo - Madison      |    -0.231|    0.338| Inf|  -0.683|0.96    |
+|BushyScore      |identity                         |Kalamazoo - Milwaukee    |    -0.197|    0.304| Inf|  -0.649|0.967   |
+|BushyScore      |identity                         |Madison - Milwaukee      |     0.034|    0.371| Inf|   0.091|1       |
+|Fecundity       |identity                         |Detroit - Grand Rapids   |  3523.809| 1432.583| Inf|   2.460|0.0999  |
+|Fecundity       |identity                         |Detroit - Kalamazoo      |  2251.357| 1438.644| Inf|   1.565|0.52    |
+|Fecundity       |identity                         |Detroit - Madison        | -1277.808| 1557.683| Inf|  -0.820|0.924   |
+|Fecundity       |identity                         |Detroit - Milwaukee      |  1152.458| 1581.089| Inf|   0.729|0.95    |
+|Fecundity       |identity                         |Grand Rapids - Kalamazoo | -1272.452| 1151.783| Inf|  -1.105|0.804   |
+|Fecundity       |identity                         |Grand Rapids - Madison   | -4801.617| 1418.475| Inf|  -3.385|0.0064  |
+|Fecundity       |identity                         |Grand Rapids - Milwaukee | -2371.351| 1263.401| Inf|  -1.877|0.33    |
+|Fecundity       |identity                         |Kalamazoo - Madison      | -3529.165| 1397.910| Inf|  -2.525|0.0852  |
+|Fecundity       |identity                         |Kalamazoo - Milwaukee    | -1098.899| 1348.426| Inf|  -0.815|0.926   |
+|Fecundity       |identity                         |Madison - Milwaukee      |  2430.266| 1583.941| Inf|   1.534|0.54    |
+
+``` r
+# Write Supplementary Table to CSV
+dir.create("../tables", showWarnings = FALSE, recursive = TRUE)
+write.csv(tukey_city_results, "../tables/supp_table_city_tukey_pairwise.csv", row.names = FALSE)
+```
