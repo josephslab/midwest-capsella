@@ -691,9 +691,9 @@ simulateResiduals(res_FlowerTime$city_model, plot = TRUE)
 ```
 
 
-## 5. Multiple Testing (FDR) Corrections
+## 5. Multiple Testing (FDR) Corrections (Table 1)
 
-Extract the likelihood-ratio test (LRT) p-values from the Section 4 city models (`anova(mod_null, mod_city)`) and apply Benjamini-Hochberg FDR adjustments across the seven traits.
+Extract the likelihood-ratio test (LRT) statistics and p-values from the Section 4 city models (`anova(mod_null, mod_city)`), apply Benjamini-Hochberg FDR adjustments across the seven traits, display **Table 1**, and write it to `tables/table1_city_lrt.csv`.
 
 
 ``` r
@@ -715,16 +715,36 @@ lrt_fdr_results <- data.frame(
   row.names = NULL
 )
 lrt_fdr_results$P_BH <- p.adjust(lrt_fdr_results$P_value, method = "BH")
-print(lrt_fdr_results)
+
+# Display Table 1
+lrt_display <- lrt_fdr_results %>%
+  mutate(
+    Chisq   = round(Chisq, 3),
+    P_value = formatC(P_value, digits = 3, format = "g"),
+    P_BH    = formatC(P_BH, digits = 3, format = "g")
+  )
+knitr::kable(
+  lrt_display,
+  caption = "Table 1: Likelihood-ratio test (LRT) results testing the effect of City on each phenotypic trait, with Benjamini-Hochberg FDR-adjusted p-values."
+)
 ```
 
-```
-##             Trait      Chisq Df     P_value       P_BH
-## 1 DaysPlantToBolt 12.8152956  4 0.012214459 0.03218576
-## 2       Rosette_D 10.1558887  4 0.037882053 0.06629359
-## 3      FlowerTime 13.3997501  4 0.009479052 0.03218576
-## 4          TlogFH  0.7595709  4 0.943784486 0.94378449
-## 5        Tsqrt_HH  0.9603173  4 0.915752287 0.94378449
-## 6      BushyScore  1.4236590  4 0.840072722 0.94378449
-## 7       Fecundity 12.5337046  4 0.013793897 0.03218576
+
+
+Table: Table 1: Likelihood-ratio test (LRT) results testing the effect of City on each phenotypic trait, with Benjamini-Hochberg FDR-adjusted p-values.
+
+|Trait           |  Chisq| Df|P_value |P_BH   |
+|:---------------|------:|--:|:-------|:------|
+|DaysPlantToBolt | 12.815|  4|0.0122  |0.0322 |
+|Rosette_D       | 10.156|  4|0.0379  |0.0663 |
+|FlowerTime      | 13.400|  4|0.00948 |0.0322 |
+|TlogFH          |  0.760|  4|0.944   |0.944  |
+|Tsqrt_HH        |  0.960|  4|0.916   |0.944  |
+|BushyScore      |  1.424|  4|0.84    |0.944  |
+|Fecundity       | 12.534|  4|0.0138  |0.0322 |
+
+``` r
+# Write Table 1 to CSV
+dir.create("../tables", showWarnings = FALSE, recursive = TRUE)
+write.csv(lrt_fdr_results, "../tables/table1_city_lrt.csv", row.names = FALSE)
 ```

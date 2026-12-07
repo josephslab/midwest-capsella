@@ -206,9 +206,9 @@ simulateResiduals(res_FlowerTime$city_model, plot = TRUE)
 ```
 
 
-## 5. Multiple Testing (FDR) Corrections
+## 5. Multiple Testing (FDR) Corrections (Table 1)
 
-Extract the likelihood-ratio test (LRT) p-values from the Section 4 city models (`anova(mod_null, mod_city)`) and apply Benjamini-Hochberg FDR adjustments across the seven traits.
+Extract the likelihood-ratio test (LRT) statistics and p-values from the Section 4 city models (`anova(mod_null, mod_city)`), apply Benjamini-Hochberg FDR adjustments across the seven traits, display **Table 1**, and write it to `tables/table1_city_lrt.csv`.
 
 ```{r fdr-correction}
 lrt_models <- list(
@@ -229,5 +229,20 @@ lrt_fdr_results <- data.frame(
   row.names = NULL
 )
 lrt_fdr_results$P_BH <- p.adjust(lrt_fdr_results$P_value, method = "BH")
-print(lrt_fdr_results)
+
+# Display Table 1
+lrt_display <- lrt_fdr_results %>%
+  mutate(
+    Chisq   = round(Chisq, 3),
+    P_value = formatC(P_value, digits = 3, format = "g"),
+    P_BH    = formatC(P_BH, digits = 3, format = "g")
+  )
+knitr::kable(
+  lrt_display,
+  caption = "Table 1: Likelihood-ratio test (LRT) results testing the effect of City on each phenotypic trait, with Benjamini-Hochberg FDR-adjusted p-values."
+)
+
+# Write Table 1 to CSV
+dir.create("../tables", showWarnings = FALSE, recursive = TRUE)
+write.csv(lrt_fdr_results, "../tables/table1_city_lrt.csv", row.names = FALSE)
 ```
