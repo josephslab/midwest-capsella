@@ -877,7 +877,7 @@ summary(Fecundity_response)
 ```
 ## City = Detroit:
 ##  contrast estimate  SE  df z.ratio p.value
-##  GC - GH      5649 812 Inf   6.959  <.0001
+##  GC - GH      5649 812 Inf   6.959 <0.0001
 ## 
 ## City = Grand Rapids:
 ##  contrast estimate  SE  df z.ratio p.value
@@ -885,15 +885,15 @@ summary(Fecundity_response)
 ## 
 ## City = Kalamazoo:
 ##  contrast estimate  SE  df z.ratio p.value
-##  GC - GH      3487 648 Inf   5.384  <.0001
+##  GC - GH      3487 648 Inf   5.384 <0.0001
 ## 
 ## City = Madison:
 ##  contrast estimate  SE  df z.ratio p.value
-##  GC - GH      7448 755 Inf   9.862  <.0001
+##  GC - GH      7448 755 Inf   9.862 <0.0001
 ## 
 ## City = Milwaukee:
 ##  contrast estimate  SE  df z.ratio p.value
-##  GC - GH      4761 777 Inf   6.129  <.0001
+##  GC - GH      4761 777 Inf   6.129 <0.0001
 ## 
 ## Results are averaged over the levels of: ParentGrowingConditions, F2_Rep
 ```
@@ -911,7 +911,7 @@ summary(Fecundity_GxE_pairs)
 ##  (GC - GH Detroit) - (GC - GH Madison)           -1799 1110 Inf  -1.625  0.4811
 ##  (GC - GH Detroit) - (GC - GH Milwaukee)           888 1120 Inf   0.792  0.9329
 ##  (GC - GH Grand Rapids) - (GC - GH Kalamazoo)    -1776  902 Inf  -1.969  0.2813
-##  (GC - GH Grand Rapids) - (GC - GH Madison)      -5737  983 Inf  -5.839  <.0001
+##  (GC - GH Grand Rapids) - (GC - GH Madison)      -5737  983 Inf  -5.839 <0.0001
 ##  (GC - GH Grand Rapids) - (GC - GH Milwaukee)    -3050 1000 Inf  -3.049  0.0195
 ##  (GC - GH Kalamazoo) - (GC - GH Madison)         -3961  995 Inf  -3.981  0.0007
 ##  (GC - GH Kalamazoo) - (GC - GH Milwaukee)       -1274 1010 Inf  -1.263  0.7141
@@ -921,9 +921,9 @@ summary(Fecundity_GxE_pairs)
 ## P value adjustment: tukey method for comparing a family of 5 estimates
 ```
 
-### 4.4 Multiple Testing (FDR) Correction for G×E LRTs
+### 4.4 Multiple Testing (FDR) Correction for G×E LRTs (Table 3)
 
-Programmatically extract LRT statistics and p-values from the seven Section 4 G×E models and apply Benjamini-Hochberg FDR adjustment.
+Programmatically extract LRT statistics and p-values from the seven Section 4 G×E models, apply Benjamini-Hochberg FDR adjustment, display the resulting **Table 3**, and write it to `tables/table3_gxe_lrt.csv`.
 
 
 ``` r
@@ -945,23 +945,43 @@ gxe_fdr_results <- data.frame(
   row.names = NULL
 )
 gxe_fdr_results$P_BH <- p.adjust(gxe_fdr_results$P_value, method = "BH")
-print(gxe_fdr_results)
+
+# Display Table 3
+gxe_display <- gxe_fdr_results %>%
+  mutate(
+    Chisq   = round(Chisq, 3),
+    P_value = formatC(P_value, digits = 3, format = "g"),
+    P_BH    = formatC(P_BH, digits = 3, format = "g")
+  )
+knitr::kable(
+  gxe_display,
+  caption = "Table 3: Likelihood-ratio test (LRT) results for City × GrowingConditions (G×E) interactions across traits, with Benjamini-Hochberg FDR-adjusted p-values."
+)
 ```
 
-```
-##             Trait     Chisq Df      P_value         P_BH
-## 1 DaysPlantToBolt  2.008609  4 7.341753e-01 8.565379e-01
-## 2       Rosette_D 16.518478  4 2.396809e-03 8.388831e-03
-## 3      FlowerTime  4.920657  4 2.955359e-01 4.137502e-01
-## 4   Height_Flower  5.214255  4 2.660115e-01 4.137502e-01
-## 5        Tsqrt_HH  9.845351  4 4.311488e-02 1.006014e-01
-## 6      BushyScore  1.083860  4 8.968245e-01 8.968245e-01
-## 7       Fecundity 35.540485  4 3.597092e-07 2.517964e-06
+
+
+Table: Table 3: Likelihood-ratio test (LRT) results for City × GrowingConditions (G×E) interactions across traits, with Benjamini-Hochberg FDR-adjusted p-values.
+
+|Trait           |  Chisq| Df|P_value |P_BH     |
+|:---------------|------:|--:|:-------|:--------|
+|DaysPlantToBolt |  2.009|  4|0.734   |0.857    |
+|Rosette_D       | 16.518|  4|0.0024  |0.00839  |
+|FlowerTime      |  4.921|  4|0.296   |0.414    |
+|Height_Flower   |  5.214|  4|0.266   |0.414    |
+|Tsqrt_HH        |  9.845|  4|0.0431  |0.101    |
+|BushyScore      |  1.084|  4|0.897   |0.897    |
+|Fecundity       | 35.540|  4|3.6e-07 |2.52e-06 |
+
+``` r
+# Write Table 3 to CSV
+dir.create("../tables", showWarnings = FALSE, recursive = TRUE)
+write.csv(gxe_fdr_results, "../tables/table3_gxe_lrt.csv", row.names = FALSE)
 ```
 
-## 5. Main Effect of Growing Environment (`GrowingConditions`) Models (`glmmTMB`)
+## 5. Main Effect of Growing Environment (`GrowingConditions`) Models (`glmmTMB`) — Supplementary Table
 
-Test the main effect of `GrowingConditions` (growth chamber vs. greenhouse) by comparing additive models (`ParentGrowingConditions + City + F2_Rep + GrowingConditions + (1 | Genotype)`) against reduced models omitting `GrowingConditions`. *(Note: for `Fecundity`, interpret the main effect cautiously if the `City × GrowingConditions` interaction in Section 4 is significant.)*
+Test the main effect of `GrowingConditions` (growth chamber vs. greenhouse) by comparing additive models (`ParentGrowingConditions + City + F2_Rep + GrowingConditions + (1 | Genotype)`) against reduced models omitting `GrowingConditions`, display the resulting supplementary table, and write it to `tables/supp_table_growing_conditions_lrt.csv`. *(Note: for traits with a significant `City × GrowingConditions` interaction in Section 4—`Fecundity` and `Rosette_D`—interpret the main effect cautiously.)*
 
 
 ``` r
@@ -1012,16 +1032,36 @@ env_fdr_results <- data.frame(
   row.names = NULL
 )
 env_fdr_results$P_BH <- p.adjust(env_fdr_results$P_value, method = "BH")
-print(env_fdr_results)
+
+# Display Supplementary Table
+env_display <- env_fdr_results %>%
+  mutate(
+    Chisq   = round(Chisq, 3),
+    P_value = formatC(P_value, digits = 3, format = "g"),
+    P_BH    = formatC(P_BH, digits = 3, format = "g")
+  )
+knitr::kable(
+  env_display,
+  caption = "Supplementary Table: Likelihood-ratio test (LRT) results for the main effect of GrowingConditions (growth chamber vs. greenhouse) across traits, with Benjamini-Hochberg FDR-adjusted p-values."
+)
 ```
 
-```
-##             Trait     Chisq Df      P_value         P_BH
-## 1 DaysPlantToBolt  88.01006  1 6.512248e-21 7.597622e-21
-## 2       Rosette_D 253.08586  1 5.517094e-57 3.861966e-56
-## 3      FlowerTime  94.18899  1 2.867911e-22 4.015075e-22
-## 4   Height_Flower  19.79352  1 8.627473e-06 8.627473e-06
-## 5        Tsqrt_HH 156.91156  1 5.351486e-36 1.873020e-35
-## 6      BushyScore 120.07934  1 6.078041e-28 1.418210e-27
-## 7       Fecundity 100.35092  1 1.276523e-23 2.233915e-23
+
+
+Table: Supplementary Table: Likelihood-ratio test (LRT) results for the main effect of GrowingConditions (growth chamber vs. greenhouse) across traits, with Benjamini-Hochberg FDR-adjusted p-values.
+
+|Trait           |   Chisq| Df|P_value  |P_BH     |
+|:---------------|-------:|--:|:--------|:--------|
+|DaysPlantToBolt |  88.010|  1|6.51e-21 |7.6e-21  |
+|Rosette_D       | 253.086|  1|5.52e-57 |3.86e-56 |
+|FlowerTime      |  94.189|  1|2.87e-22 |4.02e-22 |
+|Height_Flower   |  19.794|  1|8.63e-06 |8.63e-06 |
+|Tsqrt_HH        | 156.912|  1|5.35e-36 |1.87e-35 |
+|BushyScore      | 120.079|  1|6.08e-28 |1.42e-27 |
+|Fecundity       | 100.351|  1|1.28e-23 |2.23e-23 |
+
+``` r
+# Write Supplementary Table to CSV
+dir.create("../tables", showWarnings = FALSE, recursive = TRUE)
+write.csv(env_fdr_results, "../tables/supp_table_growing_conditions_lrt.csv", row.names = FALSE)
 ```

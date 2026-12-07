@@ -255,9 +255,9 @@ Fecundity_GxE_pairs <- pairs(Fecundity_response, by = NULL, adjust = "tukey")
 summary(Fecundity_GxE_pairs)
 ```
 
-### 4.4 Multiple Testing (FDR) Correction for G×E LRTs
+### 4.4 Multiple Testing (FDR) Correction for G×E LRTs (Table 3)
 
-Programmatically extract LRT statistics and p-values from the seven Section 4 G×E models and apply Benjamini-Hochberg FDR adjustment.
+Programmatically extract LRT statistics and p-values from the seven Section 4 G×E models, apply Benjamini-Hochberg FDR adjustment, display the resulting **Table 3**, and write it to `tables/table3_gxe_lrt.csv`.
 
 ```{r gxe-fdr}
 gxe_lrt_list <- list(
@@ -278,12 +278,27 @@ gxe_fdr_results <- data.frame(
   row.names = NULL
 )
 gxe_fdr_results$P_BH <- p.adjust(gxe_fdr_results$P_value, method = "BH")
-print(gxe_fdr_results)
+
+# Display Table 3
+gxe_display <- gxe_fdr_results %>%
+  mutate(
+    Chisq   = round(Chisq, 3),
+    P_value = formatC(P_value, digits = 3, format = "g"),
+    P_BH    = formatC(P_BH, digits = 3, format = "g")
+  )
+knitr::kable(
+  gxe_display,
+  caption = "Table 3: Likelihood-ratio test (LRT) results for City × GrowingConditions (G×E) interactions across traits, with Benjamini-Hochberg FDR-adjusted p-values."
+)
+
+# Write Table 3 to CSV
+dir.create("../tables", showWarnings = FALSE, recursive = TRUE)
+write.csv(gxe_fdr_results, "../tables/table3_gxe_lrt.csv", row.names = FALSE)
 ```
 
-## 5. Main Effect of Growing Environment (`GrowingConditions`) Models (`glmmTMB`)
+## 5. Main Effect of Growing Environment (`GrowingConditions`) Models (`glmmTMB`) — Supplementary Table
 
-Test the main effect of `GrowingConditions` (growth chamber vs. greenhouse) by comparing additive models (`ParentGrowingConditions + City + F2_Rep + GrowingConditions + (1 | Genotype)`) against reduced models omitting `GrowingConditions`. *(Note: for `Fecundity`, interpret the main effect cautiously if the `City × GrowingConditions` interaction in Section 4 is significant.)*
+Test the main effect of `GrowingConditions` (growth chamber vs. greenhouse) by comparing additive models (`ParentGrowingConditions + City + F2_Rep + GrowingConditions + (1 | Genotype)`) against reduced models omitting `GrowingConditions`, display the resulting supplementary table, and write it to `tables/supp_table_growing_conditions_lrt.csv`. *(Note: for traits with a significant `City × GrowingConditions` interaction in Section 4—`Fecundity` and `Rosette_D`—interpret the main effect cautiously.)*
 
 ```{r env-helper}
 fit_env_glmm <- function(response, data, family = gaussian(), dispformula = ~ 1, reml = FALSE) {
@@ -332,5 +347,20 @@ env_fdr_results <- data.frame(
   row.names = NULL
 )
 env_fdr_results$P_BH <- p.adjust(env_fdr_results$P_value, method = "BH")
-print(env_fdr_results)
+
+# Display Supplementary Table
+env_display <- env_fdr_results %>%
+  mutate(
+    Chisq   = round(Chisq, 3),
+    P_value = formatC(P_value, digits = 3, format = "g"),
+    P_BH    = formatC(P_BH, digits = 3, format = "g")
+  )
+knitr::kable(
+  env_display,
+  caption = "Supplementary Table: Likelihood-ratio test (LRT) results for the main effect of GrowingConditions (growth chamber vs. greenhouse) across traits, with Benjamini-Hochberg FDR-adjusted p-values."
+)
+
+# Write Supplementary Table to CSV
+dir.create("../tables", showWarnings = FALSE, recursive = TRUE)
+write.csv(env_fdr_results, "../tables/supp_table_growing_conditions_lrt.csv", row.names = FALSE)
 ```
