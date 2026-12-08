@@ -178,9 +178,9 @@ par(mfrow = c(1, 1))
 
 ![](phenotypes-and-pca_files/figure-html/normality-qq-1.png)<!-- -->
 
-## 5. Kruskal-Wallis Tests & Multiple Testing (FDR) Correction
+## 5. Kruskal-Wallis Tests & Multiple Testing (FDR) Correction (Supplementary Table)
 
-Test whether any focal phenotypic trait differs significantly between genomic PCA Cluster 1 and Cluster 2 using Kruskal-Wallis rank-sum tests (`kruskal.test`), followed by Benjamini-Hochberg FDR adjustment across all seven traits.
+Test whether any focal phenotypic trait differs significantly between genomic PCA Cluster 1 and Cluster 2 using Kruskal-Wallis rank-sum tests (`kruskal.test`), apply Benjamini-Hochberg FDR adjustment across all seven traits, display the resulting supplementary table, and write it to `tables/supp_table_pca_clusters_kruskal_wallis.csv`.
 
 
 ``` r
@@ -188,7 +188,7 @@ kw_results <- do.call(rbind, lapply(focal_traits, function(tr) {
   test <- kruskal.test(reformulate("Cluster", response = tr), data = pca_phenotypes)
   data.frame(
     Trait     = tr,
-    Chi_sq    = unname(test$statistic),
+    Chisq     = unname(test$statistic),
     Df        = unname(test$parameter),
     P_value   = test$p.value,
     row.names = NULL
@@ -196,16 +196,36 @@ kw_results <- do.call(rbind, lapply(focal_traits, function(tr) {
 }))
 
 kw_results$P_BH <- p.adjust(kw_results$P_value, method = "BH")
-print(kw_results)
+
+# Display Supplementary Table
+kw_display <- kw_results %>%
+  mutate(
+    Chisq   = round(Chisq, 3),
+    P_value = formatC(P_value, digits = 3, format = "g"),
+    P_BH    = formatC(P_BH, digits = 3, format = "g")
+  )
+knitr::kable(
+  kw_display,
+  caption = "Supplementary Table: Kruskal-Wallis test results comparing genotype-level phenotypic traits between genomic PCA Cluster 1 and Cluster 2, with Benjamini-Hochberg FDR-adjusted p-values."
+)
 ```
 
-```
-##             Trait       Chi_sq Df   P_value      P_BH
-## 1 DaysPlantToBolt 0.0005590501  1 0.9811364 0.9811364
-## 2       Rosette_D 0.0187115873  1 0.8911965 0.9811364
-## 3      FlowerTime 0.0452373746  1 0.8315681 0.9811364
-## 4   Height_Flower 0.3247348435  1 0.5687760 0.9811364
-## 5  Height_Harvest 0.7363253857  1 0.3908405 0.9811364
-## 6      BushyScore 0.0463768116  1 0.8294923 0.9811364
-## 7       Fecundity 0.3061224490  1 0.5800694 0.9811364
+
+
+Table: Supplementary Table: Kruskal-Wallis test results comparing genotype-level phenotypic traits between genomic PCA Cluster 1 and Cluster 2, with Benjamini-Hochberg FDR-adjusted p-values.
+
+|Trait           | Chisq| Df|P_value |P_BH  |
+|:---------------|-----:|--:|:-------|:-----|
+|DaysPlantToBolt | 0.001|  1|0.981   |0.981 |
+|Rosette_D       | 0.019|  1|0.891   |0.981 |
+|FlowerTime      | 0.045|  1|0.832   |0.981 |
+|Height_Flower   | 0.325|  1|0.569   |0.981 |
+|Height_Harvest  | 0.736|  1|0.391   |0.981 |
+|BushyScore      | 0.046|  1|0.829   |0.981 |
+|Fecundity       | 0.306|  1|0.58    |0.981 |
+
+``` r
+# Write Supplementary Table to CSV
+dir.create("../tables", showWarnings = FALSE, recursive = TRUE)
+write.csv(kw_results, "../tables/supp_table_pca_clusters_kruskal_wallis.csv", row.names = FALSE)
 ```
